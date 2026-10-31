@@ -1,0 +1,29 @@
+# Column mapping for runs written by etl/generate_synthetic.py.
+# Format is documented in etl/mappings/institution_template.yaml and docs/csv_import.md.
+name: synthetic
+timezone: "+05:30"              # applied to timestamps that carry no UTC offset
+date_formats: ["%Y-%m-%d", "%d/%m/%Y"]
+timestamp_formats: ["ISO8601", "%d/%m/%Y %H:%M"]
+present_values:
+  "true": ["1", "true", "present", "p", "y"]
+  "false": ["0", "false", "absent", "a", "n"]
+
+# Term calendar: read start dates from the run's manifest.json.
+terms:
+  from_manifest: true
+  weeks: 16
+
+tables:
+  teachers:     {file: teachers.csv}
+  students:     {file: students.csv}
+  subjects:     {file: subjects.csv}
+  sections:     {file: sections.csv}
+  enrolments:   {file: enrolments.csv}
+  attendance:   {file: attendance.csv}
+  assessments:  {file: assessments.csv}
+  assignments:  {file: assignments.csv}
+  submissions:  {file: submissions.csv}
+  activity:     {file: activity.csv}
+  outcomes:     {file: outcomes.csv}
+  demographics: {file: demographics.csv}
+  synthetic_truth: {file: synthetic_truth.csv}

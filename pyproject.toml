@@ -1,0 +1,18 @@
+[project]
+name = "learnpulse"
+version = "0.1.0"
+description = "Student Learning Risk & Intervention Intelligence"
+requires-python = ">=3.11"
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+markers = ["db: needs the local learnpulse Postgres database"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py311"
+extend-exclude = ["notebooks"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]

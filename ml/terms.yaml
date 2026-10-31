@@ -1,0 +1,19 @@
+# Synthetic terms used for modelling. Splits are by term (a new cohort each time), never by row.
+# `python tasks.py setup-terms` generates and loads any term that isn't in the database yet.
+train:
+  term: 2026-T1
+  seed: 42
+  start_date: 2026-09-07
+validation:            # split by student: half for hyperparameter tuning, half for calibration
+  term: 2027-T1
+  seed: 7
+  start_date: 2027-09-06
+test:
+  term: 2028-T1
+  seed: 123
+  start_date: 2028-09-04
+robustness:            # generated with different settings than training
+  term: 2029-T1
+  seed: 99
+  start_date: 2029-09-03
+  args: ["--archetype-mix", "steady=0.45,shock=0.10,disengage=0.10", "--shock-rate", "0.06", "--noise", "1.4"]

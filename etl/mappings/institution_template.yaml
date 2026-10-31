@@ -1,0 +1,70 @@
+# Template for loading a real institution's CSV export.
+# Copy this file, edit it to match the export, and load with:
+#   python -m etl.load_synthetic <export_dir> --mapping etl/mappings/<your_file>.yaml
+#
+# Every table maps canonical column -> source column header. Canonical columns you leave out
+# are treated as missing (blocking if required). Source columns not mapped are ignored and logged.
+# The full list of canonical columns, types and rules is in docs/csv_import.md.
+name: example-college
+timezone: "+05:30"
+date_formats: ["%d-%m-%Y", "%Y-%m-%d"]          # tried in order
+timestamp_formats: ["%d-%m-%Y %H:%M:%S", "ISO8601"]
+present_values:
+  "true": ["P", "Present", "L"]                  # 'L' = attended late
+  "false": ["A", "Absent"]
+
+# Term calendar, when there is no manifest.json.
+terms:
+  from_manifest: false
+  list:
+    - {term: "2026-ODD", start_date: "2026-07-13", weeks: 16}
+
+tables:
+  teachers:
+    file: staff.csv
+    columns: {teacher_id: "Staff Code", name: "Staff Name", role: "Designation"}
+    # Recode source values into canonical ones before validation.
+    values: {role: {"Assistant Professor": teacher, "Professor": teacher, "Mentor": advisor, "HoD": admin}}
+  students:
+    file: students.csv
+    columns: {student_id: "Roll No", cohort: "Admission Year", programme: "Programme", year: "Current Year"}
+  subjects:
+    file: courses.csv
+    columns: {subject_id: "Course Code", name: "Course Title", department: "Dept", difficulty: "Difficulty Index"}
+  sections:
+    file: course_sections.csv
+    columns: {section_id: "Section Code", subject_id: "Course Code", term: "Semester", teacher_id: "Faculty Code"}
+  enrolments:
+    file: registrations.csv
+    columns: {student_id: "Roll No", section_id: "Section Code"}
+  attendance:
+    file: attendance_register.csv
+    columns: {student_id: "Roll No", section_id: "Section Code", class_date: "Date", present: "Status"}
+  assessments:
+    file: internal_marks.csv
+    columns: {student_id: "Roll No", section_id: "Section Code", assessment_id: "Test Name", week: "Week",
+              type: "Test Type", score: "Marks Obtained", max_score: "Max Marks"}
+    values: {type: {"Quiz": quiz, "Class Test": quiz, "Mid Sem": midterm, "End Sem": final}}
+  assignments:
+    file: assignments.csv
+    columns: {assignment_id: "Assignment ID", section_id: "Section Code", due_at: "Due Date", weight: "Weightage"}
+  submissions:
+    file: lms_submissions.csv
+    columns: {student_id: "Roll No", assignment_id: "Assignment ID", submitted_at: "Submitted On",
+              grade: "Grade", status: "Status"}
+    values: {status: {"Submitted": on_time, "Submitted Late": late, "Not Submitted": missing}}
+  activity:
+    file: lms_activity.csv
+    columns: {student_id: "Roll No", section_id: "Section Code", activity_date: "Date",
+              clicks: "Events", minutes: "Time Spent (min)"}
+  # Optional tables: omit them if the export doesn't have them.
+  outcomes:
+    file: results.csv
+    required: false
+    columns: {student_id: "Roll No", section_id: "Section Code", final_mark: "Total", result: "Result"}
+    values: {result: {"P": Pass, "D": Distinction, "F": Fail, "W": Withdrawn}}
+  demographics:
+    file: student_profile.csv
+    required: false
+    columns: {student_id: "Roll No", gender: "Gender", age_band: "Age Band", disability: "PwD",
+              deprivation_band: "Income Band", commuter: "Day Scholar"}
