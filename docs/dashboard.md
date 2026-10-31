@@ -14,11 +14,11 @@ Set `LEARNPULSE_API` if the API is not at `http://localhost:8010`.
 
 | Page | For | What it shows |
 |---|---|---|
-| **Home** | everyone | KPIs (High, Medium, newly flagged, rising by 10+ points) and every High/Medium student across your sections, sorted by priority, with a probability sparkline, change since last week, top 2 reasons, projected mark range, attendance, late and overdue work. Selecting a row opens the student. |
+| **Home** | everyone | KPIs (High, Medium, newly flagged, rising by 10+ points) and every High/Medium student across your sections, sorted by priority, with a probability sparkline, change since last week, top 2 reasons, projected mark range, profile, review status, actions logged, attendance, late and overdue work. Filters: **not yet reviewed**, **profile**. Selecting a row opens the student. |
 | **My Sections** | everyone | One section's full list, filtered by subject and priority. Sortable columns; selecting a row opens the student. |
-| **Student Detail** | everyone | Support priority, probability and its weekly change, projected mark range, "why flagged" and "what's going well", and six week-by-week charts against the section's middle 50% (probability, attendance, latest score, late and overdue work, online activity, projected mark). |
+| **Student Detail** | everyone | Support priority, probability and its weekly change, projected mark range, "why flagged" and "what's going well", **suggested next steps** (profile plus up to 3 actions with "because", each with **Log as done**), a **feedback** form, **History**, and six week-by-week charts against the section's middle 50%. |
 | **Subject Trends** | teachers of the subject, advisors, admins | Hard-week alert, quartile ribbons for attendance and scores, this week's assessment median (hard weeks in red), share flagged and late rate, and a week × indicator heatmap. Aggregates only. |
-| **Model Health** | admins | Model version, held-out metrics, predictions served by term and band. Bias monitoring arrives in Phase 9. |
+| **Model Health** | admins | Model version, held-out metrics, predictions served, **teacher agreement by week** and the latest **Disagree** cases. Bias monitoring arrives in Phase 9. |
 
 **Sidebar:** signed-in user, **term**, and a **week slider** that replays the term. Every page shows only
 what was known at the end of the chosen week, which makes it easy to demo how early a student is noticed.

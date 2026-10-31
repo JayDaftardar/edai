@@ -11,7 +11,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 
 from api.db import make_pool
-from api.routers import sections, students, subjects, system
+from api.routers import actions, sections, students, subjects, system
 from config import settings
 
 DESCRIPTION = """
@@ -33,9 +33,9 @@ def create_app(conninfo: str | None = None) -> FastAPI:
         yield
         pool.close()
 
-    app = FastAPI(title="LearnPulse API", version="0.6.0", description=DESCRIPTION, lifespan=lifespan)
+    app = FastAPI(title="LearnPulse API", version="0.8.0", description=DESCRIPTION, lifespan=lifespan)
     app.state.pool = pool
-    for r in (system.router, sections.router, students.router, subjects.router):
+    for r in (system.router, sections.router, students.router, actions.router, subjects.router):
         app.include_router(r)
     return app
 

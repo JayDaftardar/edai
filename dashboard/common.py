@@ -32,6 +32,18 @@ def api(path: str, **params):
     return _cached(path, st.session_state["token"], tuple(sorted(params.items())))
 
 
+def post(path: str, **body):
+    """POST with the signed-in user's token, then drop cached reads so the change shows immediately."""
+    out = api_client.post(path, st.session_state["token"], body)
+    _cached.clear()
+    return out
+
+
+VERDICT_LABEL = {"agree": "Agree", "already_aware": "Already aware", "disagree": "Disagree",
+                 "not_relevant": "Not relevant"}
+PROFILE_HELP = "Behaviour profile: a hint for choosing a first action, not a diagnosis"
+
+
 def demo_users() -> list[dict]:
     try:
         return json.loads(DEMO_TOKENS.read_text())
@@ -121,6 +133,18 @@ def section_students(section_id: str, week: int) -> pd.DataFrame:
     return df.assign(section_id=section_id, subject_id=body["subject_id"], subject_name=body["subject_name"])
 
 
+def review_filters(df: pd.DataFrame, key: str) -> pd.DataFrame:
+    """'Not yet reviewed' and profile filters for a priority list."""
+    c1, c2 = st.columns([1, 2])
+    if c1.toggle("Only not yet reviewed", key=f"{key}_unreviewed"):
+        df = df[df["review_status"].isna()]
+    profiles = sorted(df["profile"].dropna().unique())
+    chosen = c2.multiselect("Profile", profiles, default=profiles, key=f"{key}_profiles", help=PROFILE_HELP)
+    if profiles and set(chosen) != set(profiles):
+        df = df[df["profile"].isin(chosen)]
+    return df.reset_index(drop=True)
+
+
 def priority_table(df: pd.DataFrame, key: str, extra_cols: tuple[str, ...] = ()):
     """Sortable student list with sparklines. Returns the selected row (Series) or None."""
     if df.empty:
@@ -136,6 +160,10 @@ def priority_table(df: pd.DataFrame, key: str, extra_cols: tuple[str, ...] = ())
         "Why flagged": df["top_reasons"].apply(lambda r: " · ".join(r) if r else "—"),
         "Projected mark": df.apply(lambda r: f"{r['projected_mark']:.0f} ({r['mark_low']:.0f}–{r['mark_high']:.0f})"
                                    if pd.notna(r["projected_mark"]) else "—", axis=1),
+        "Profile": df["profile"].fillna("—"),
+        "Reviewed": df.apply(lambda r: f"{VERDICT_LABEL[r['review_status']]} (wk {int(r['last_review_week'])})"
+                             if isinstance(r["review_status"], str) else "Not yet", axis=1),
+        "Actions": df["actions_logged"],
         "Attendance (4 wk)": df["attendance_4w"] * 100,
         "Late": df["late_submissions"],
         "Overdue": df["overdue_assignments"],
@@ -150,6 +178,9 @@ def priority_table(df: pd.DataFrame, key: str, extra_cols: tuple[str, ...] = ())
             "Change": st.column_config.NumberColumn(format="%+d pts", help="Change since last week"),
             "Trend": st.column_config.LineChartColumn("Trend", y_min=0, y_max=1, help="Probability, week by week"),
             "Attendance (4 wk)": st.column_config.NumberColumn(format="%.0f%%"),
+            "Profile": st.column_config.TextColumn(help=PROFILE_HELP),
+            "Reviewed": st.column_config.TextColumn(help="Your latest feedback on this student, up to this week"),
+            "Actions": st.column_config.NumberColumn(help="Actions logged so far"),
         })
     rows = event.selection.rows
     return df.iloc[rows[0]] if rows else None

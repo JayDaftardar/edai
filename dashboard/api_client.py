@@ -37,10 +37,11 @@ def reset() -> None:
     _client = None
 
 
-def get(path: str, token: str | None, **params) -> dict | list:
+def _send(method: str, path: str, token: str | None, params: dict | None = None, body: dict | None = None):
     headers = {"Authorization": f"Bearer {token}"} if token else {}
     try:
-        r = _http().get(path, params={k: v for k, v in params.items() if v is not None}, headers=headers)
+        r = _http().request(method, path, params={k: v for k, v in (params or {}).items() if v is not None},
+                            json=body, headers=headers)
     except httpx.HTTPError as e:
         raise ApiError(503, f"API unreachable at {API_URL} ({e.__class__.__name__}). "
                             "Start it: python tasks.py api") from e
@@ -51,3 +52,11 @@ def get(path: str, token: str | None, **params) -> dict | list:
             detail = r.text
         raise ApiError(r.status_code, str(detail))
     return r.json()
+
+
+def get(path: str, token: str | None, **params) -> dict | list:
+    return _send("GET", path, token, params=params)
+
+
+def post(path: str, token: str | None, body: dict) -> dict:
+    return _send("POST", path, token, body={k: v for k, v in body.items() if v is not None})

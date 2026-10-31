@@ -102,6 +102,8 @@ TASKS = {
     "features": lambda *args: run("features.build_features", *args),
     "train": lambda *args: run("ml.train", *args),
     "predict": lambda *args: run("ml.predict", *args),
+    "profiles": lambda *args: run("ml.cluster_profiles", *args),
+    "simulate-feedback": lambda *args: run("ml.simulate_feedback", *args),
     "tokens": lambda *args: run("api.auth", *args),
     "api": lambda *args: run("uvicorn", "api.main:app", "--port", "8010", *args),
     "dashboard": lambda *args: run("streamlit", "run", "dashboard/Home.py", *args),

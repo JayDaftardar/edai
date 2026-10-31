@@ -56,5 +56,11 @@ def model_health(_: User = Depends(require_role("admin")), conn: Connection = De
         counts.setdefault(r["term"], {})[r["band"]] = r["n"]
     n_expl = conn.execute("SELECT count(*) AS n FROM ml.explanations e JOIN ml.predictions p USING (prediction_id)"
                           " WHERE p.model_version = %s", [version]).fetchone()["n"]
+    fb = conn.execute("""
+        SELECT count(*) AS n, count(*) FILTER (WHERE verdict IN ('agree', 'already_aware')) AS yes,
+               count(*) FILTER (WHERE verdict = 'disagree') AS no
+        FROM ml.feedback WHERE model_version = %s""", [version]).fetchone()
+    judged = fb["yes"] + fb["no"]
     return ModelHealth(model_version=version, trained_at=meta.get("created_at"), test_metrics=metrics,
-                       predictions_by_term=counts, explanations=n_expl)
+                       predictions_by_term=counts, explanations=n_expl,
+                       feedback_agreement=fb["yes"] / judged if judged else None, feedback_count=fb["n"])

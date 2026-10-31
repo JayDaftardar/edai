@@ -34,9 +34,11 @@ def seeded(test_db, tmp_path_factory):
     from etl.generate_synthetic import Params, write_run
     from etl.load_synthetic import load_batch
     from features.build_features import build
+    from ml import cluster_profiles as cp
     from ml import predict as predict_mod
     from ml import train_classifier as tc
     from ml.data import load_dataset, split_by_student
+    from ml.explain import contributions
     from ml.train_regressor import train_regressor
 
     tmp = tmp_path_factory.mktemp("api")
@@ -49,8 +51,11 @@ def seeded(test_db, tmp_path_factory):
         mp.setattr(tc, "GRID", {"max_depth": [3], "learning_rate": [0.1], "min_child_weight": [1]})
         model, params, _ = tc.train_xgb(train, cal, log=lambda *_: None)
         (tmp / VERSION).mkdir()
-        joblib.dump(tc.calibrate(model, params, cal), tmp / VERSION / "classifier.joblib")
+        risk = tc.calibrate(model, params, cal)
+        joblib.dump(risk, tmp / VERSION / "classifier.joblib")
         joblib.dump(train_regressor(train, cal), tmp / VERSION / "regressor.joblib")
+        flagged = cp.flagged(risk, train, cp.MIN_WEEK)
+        joblib.dump(cp.fit(cp.space(flagged, contributions(risk, flagged))), tmp / VERSION / "profiles.joblib")
         mp.setattr(predict_mod, "ARTIFACTS", tmp)
         predict_mod.predict(conn, VERSION, [TERM], list(range(1, 17)))
         tokens = {"teacher": issue(conn, "T001"), "teacher2": issue(conn, "T002"),
@@ -58,5 +63,7 @@ def seeded(test_db, tmp_path_factory):
         revoked = issue(conn, "T003")
         conn.execute("UPDATE core.api_tokens SET revoked_at = now() WHERE teacher_id = 'T003'")
         conn.commit()
-    with TestClient(create_app(test_db)) as client:
+    app = create_app(test_db)
+    app.state.test_artifacts = tmp  # model files for tests that re-run predictions
+    with TestClient(app) as client:
         yield client, tokens, revoked, test_db

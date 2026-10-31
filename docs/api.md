@@ -36,11 +36,19 @@ curl -H "Authorization: Bearer <token>" "localhost:8010/sections/MATH101-2029-T1
 | GET | `/students/{key}/timeline?subject=` | Weekly indicators and predictions per visible section, with section medians for comparison |
 | GET | `/students/{key}/explain?subject=&week=` | "Why flagged" (up to 3) and "what's going well" (up to 2), with SHAP contributions |
 | GET | `/subjects/{id}/trends?term=` | Cohort quartiles per week, late share, share flagged, and a hard-week alert (aggregates only; teachers need to teach the subject) |
-| GET | `/model/health` | Model version, held-out test metrics, prediction and explanation counts (admin) |
+| GET | `/terms` | Terms, newest first, with the latest week that has predictions |
+| GET | `/students/{key}/recommendations?subject=&week=` | Profile and up to 3 suggested actions, each with a "because" (none at Low priority) |
+| GET | `/students/{key}/history?subject=` | Feedback given and actions logged |
+| POST | `/feedback` | `{student_key, section_id, week?, verdict, note?}`; verdict is `agree`, `disagree`, `already_aware` or `not_relevant` |
+| POST | `/interventions` | `{student_key, section_id, action, action_date?, week?, note?}`; action is a playbook id or `other` |
+| GET | `/model/health` | Model version, held-out test metrics, prediction and explanation counts, feedback agreement (admin) |
+| GET | `/model/feedback?term=` | Agreement by week and the latest "Disagree" cases (admin) |
 
 `week` replays the term, which is useful for demos: `?week=5` shows exactly what was known at the end of week 5.
 
-**Not in the API yet:** recommendations, feedback and interventions arrive in Phase 8, and fairness in Phase 9.
+Priority-list rows also carry `profile`, `review_status` (latest feedback up to that week), `last_review_week`
+and `actions_logged`. Writes follow the same scoping: teachers can only give feedback and log actions in
+their own sections. See [interventions.md](interventions.md). Fairness arrives in Phase 9.
 
 ## Wording
 

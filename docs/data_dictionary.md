@@ -1,4 +1,4 @@
-# LearnPulse — Data Dictionary (draft, Phase 6)
+# LearnPulse — Data Dictionary (draft, Phase 8)
 
 Source of truth for table definitions: [`db/schema.sql`](../db/schema.sql).
 Feature tables (`features.*`) and ML tables (`ml.*`) are added in Phases 3–8.
@@ -225,6 +225,20 @@ Plain-language reasons per prediction (Phase 5): up to 3 `risk` and 2 `protectiv
 | feature, raw_value | the factor's most influential feature and its value, which the text is written from |
 | shap_value | factor total TreeSHAP contribution (log-odds); positive raises risk |
 | reason | rendered text, e.g. "2 of 2 assignments submitted late" |
+
+### ml.profiles
+Behaviour profile per High/Medium prediction (Phase 8, [profiles.md](profiles.md)): `prediction_id` (PK, FK →
+predictions, cascade), `profile` (`Content struggle` / `Time management` / `Disengaging` / `Sudden drop`),
+`confidence` (0–1).
+
+### ml.feedback
+Teacher judgement (Phase 8): `student_key`, `section_id`, `week`, `model_version`, `prediction_id` (FK, set NULL
+when predictions are recomputed), `support_priority` and `probability` as shown, `teacher_id`, `verdict`
+(`agree` / `disagree` / `already_aware` / `not_relevant`), `note`, `simulated`, `created_at`.
+
+### ml.interventions
+Actions logged (Phase 8): `student_key`, `section_id`, `week`, `action` (playbook id or `other`), `action_date`,
+`teacher_id`, `note`, `simulated`, `created_at`.
 
 ### ml.synthetic_truth
 Answer key from the synthetic generator, for evaluation only (never a model input). See [synthetic_data.md](synthetic_data.md).

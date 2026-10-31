@@ -9,6 +9,7 @@ from common import (
     open_student,
     priority_table,
     require_login,
+    review_filters,
     section_students,
     show_error,
 )
@@ -49,6 +50,7 @@ priorities = st.multiselect("Support priority", ["High", "Medium", "Low"], defau
 df = df[df["support_priority"].isin(priorities)]
 df = df.assign(order=df["support_priority"].map(PRIORITY_ORDER)).sort_values(
     ["order", "probability"], ascending=[True, False]).drop(columns="order").reset_index(drop=True)
+df = review_filters(df, f"sec_{section_id}")
 st.caption(f"{len(df)} students, week {week}. Select a row to open the student. Columns are sortable.")
 row = priority_table(df, key=f"section_table_{section_id}")
 if row is not None:

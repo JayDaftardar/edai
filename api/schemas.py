@@ -2,11 +2,14 @@
 
 from __future__ import annotations
 
+from datetime import date, datetime
 from typing import Literal
 
 from pydantic import BaseModel, Field
 
 Priority = Literal["High", "Medium", "Low"]
+Profile = Literal["Content struggle", "Time management", "Disengaging", "Sudden drop"]
+Verdict = Literal["agree", "disagree", "already_aware", "not_relevant"]
 
 PROBABILITY_DOC = ("Calibrated estimate (0-1) that this student will need academic support to pass this subject "
                    "(i.e. currently heading for Fail or Withdrawal). A prompt for a check-in, not a judgement.")
@@ -68,6 +71,10 @@ class StudentRow(BaseModel):
     latest_score: float | None
     late_submissions: int | None
     overdue_assignments: int | None
+    profile: Profile | None = Field(description="Behaviour profile (High/Medium only); a hint, not a diagnosis")
+    review_status: Verdict | None = Field(description="Latest teacher feedback up to this week; null = not reviewed")
+    last_review_week: int | None
+    actions_logged: int = Field(description="Interventions logged for this student in this section up to this week")
 
 
 class SectionStudents(BaseModel):
@@ -169,4 +176,126 @@ class ModelHealth(BaseModel):
     test_metrics: dict | None = Field(description="Held-out test-term metrics recorded at training time")
     predictions_by_term: dict[str, dict[str, int]]
     explanations: int
-    feedback_agreement: float | None = Field(None, description="Teacher agreement rate (Phase 8)")
+    feedback_agreement: float | None = Field(
+        None, description="(agree + already aware) / (agree + already aware + disagree), current model")
+    feedback_count: int = 0
+
+
+# --- Phase 8: recommendations, feedback, interventions -------------------------------------------------
+
+
+class Suggestion(BaseModel):
+    action: str = Field(description="Playbook action id (ml/playbook.yaml)")
+    title: str
+    description: str
+    because: str = Field(description="Why this is suggested for this student")
+    score: float
+
+
+class SectionRecommendations(BaseModel):
+    section_id: str
+    subject_id: str
+    subject_name: str
+    week: int
+    support_priority: Priority
+    probability: float
+    profile: Profile | None
+    profile_confidence: float | None
+    suggestions: list[Suggestion] = Field(description="Empty at Low priority")
+
+
+class StudentRecommendations(BaseModel):
+    student_key: str
+    model_version: str
+    sections: list[SectionRecommendations]
+
+
+class FeedbackIn(BaseModel):
+    student_key: str
+    section_id: str
+    week: int | None = Field(None, ge=1, le=52, description="Week of the prediction judged; default latest")
+    verdict: Verdict
+    note: str | None = Field(None, max_length=1000)
+
+
+class FeedbackOut(BaseModel):
+    feedback_id: int
+    student_key: str
+    section_id: str
+    week: int
+    model_version: str
+    support_priority: Priority
+    probability: float
+    teacher_id: str
+    verdict: Verdict
+    note: str | None
+    simulated: bool
+    created_at: datetime
+
+
+class InterventionIn(BaseModel):
+    student_key: str
+    section_id: str
+    action: str = Field(description="Playbook action id, or 'other'")
+    action_date: date | None = Field(None, description="Default: today")
+    week: int | None = Field(None, ge=1, le=52, description="Term week this belongs to; default latest")
+    note: str | None = Field(None, max_length=1000)
+
+
+class InterventionOut(BaseModel):
+    intervention_id: int
+    student_key: str
+    section_id: str
+    week: int
+    action: str
+    action_title: str
+    action_date: date
+    teacher_id: str
+    note: str | None
+    simulated: bool
+    created_at: datetime
+
+
+class SectionHistory(BaseModel):
+    section_id: str
+    subject_id: str
+    subject_name: str
+    feedback: list[FeedbackOut]
+    interventions: list[InterventionOut]
+
+
+class StudentHistory(BaseModel):
+    student_key: str
+    sections: list[SectionHistory]
+
+
+class FeedbackWeek(BaseModel):
+    week: int
+    n: int
+    agree: int
+    already_aware: int
+    disagree: int
+    not_relevant: int
+    agreement: float | None
+
+
+class DisagreeCase(BaseModel):
+    student_key: str
+    section_id: str
+    week: int
+    support_priority: Priority
+    probability: float
+    teacher_id: str
+    note: str | None
+    simulated: bool
+    created_at: datetime
+
+
+class FeedbackSummary(BaseModel):
+    model_version: str | None
+    term: str
+    agreement: float | None
+    n: int
+    simulated_share: float | None
+    by_week: list[FeedbackWeek]
+    disagree_cases: list[DisagreeCase]

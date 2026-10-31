@@ -1,0 +1,112 @@
+# Intervention playbook: turns a flagged student's top reasons and profile into suggested actions.
+#
+# Edit freely: changes apply on the next request (no retraining, no restart). Every suggestion carries a
+# "because ..." so the teacher can see why it is suggested. Suggestions are offers to the teacher, who
+# decides what (if anything) to do. Keep wording supportive and specific (see docs/wording_guide.md).
+#
+# Rules are scored: a rule matching one of the student's top "why flagged" reasons scores
+#   weight x (4 - rank) / 3      (rank 1 counts fully, rank 3 a third)
+# a profile rule scores `weight` x profile confidence, and a priority rule scores `weight`. Actions are
+# ranked by total score. The "because" shown is from the action's strongest matching rule. Fields in
+# because-text: {reason} (the matched reason), {profile}, {priority}.
+
+max_suggestions: 3
+
+actions:
+  personal_checkin:
+    title: Personal check-in
+    description: A short, private conversation about how the subject is going and what would help.
+  deadline_planning:
+    title: Deadline-planning check-in
+    description: Map out the next two or three deadlines together and agree on small interim checkpoints.
+  staged_deadlines:
+    title: Staged deadlines
+    description: Break the next assignment into staged parts with their own dates (outline, draft, final).
+  catch_up_plan:
+    title: Catch-up plan for outstanding work
+    description: Agree which overdue piece to finish first and a realistic date for it.
+  tutoring:
+    title: Tutoring or office hours
+    description: Invite the student to office hours or a tutoring session on the topics from recent assessments.
+  practice_set:
+    title: Targeted practice set
+    description: Share a short set of practice questions on the topics where recent marks dropped.
+  peer_study_group:
+    title: Peer study group
+    description: Suggest joining (or forming) a peer study group for this subject.
+  attendance_conversation:
+    title: Conversation about attending
+    description: Ask what makes it hard to get to class and whether anything (timetable, travel, workload) can be eased.
+  online_resources_nudge:
+    title: Point to online materials
+    description: Share the specific recordings, notes or activities from the weeks the student was less active.
+  wellbeing_checkin:
+    title: Private wellbeing check-in
+    description: Something seems to have changed suddenly. Check in privately and kindly, without assumptions.
+  student_services_referral:
+    title: Offer student-services support
+    description: If the student wants it, offer a referral to counselling or student support services.
+
+rules:
+  # --- by top reason (factor names from ml/reasons.yaml) ---
+  - when: {factor: score_level}
+    suggest: [tutoring, practice_set]
+    because: "{reason}"
+    weight: 3
+  - when: {factor: score_trend}
+    suggest: [practice_set, tutoring]
+    because: "{reason}"
+    weight: 3
+  - when: {factor: lateness}
+    suggest: [deadline_planning, staged_deadlines]
+    because: "{reason}"
+    weight: 3
+  - when: {factor: missing_work}
+    suggest: [catch_up_plan, deadline_planning]
+    because: "{reason}"
+    weight: 3
+  - when: {factor: attendance}
+    suggest: [attendance_conversation, personal_checkin]
+    because: "{reason}"
+    weight: 3
+  - when: {factor: activity}
+    suggest: [online_resources_nudge, personal_checkin]
+    because: "{reason}"
+    weight: 2
+  - when: {factor: missed_assessments}
+    suggest: [catch_up_plan, personal_checkin]
+    because: "{reason}"
+    weight: 2
+  - when: {factor: attendance_records}
+    suggest: [personal_checkin]
+    because: "{reason}"
+    weight: 1
+
+  # --- by profile (ml/cluster_profiles.py) ---
+  - when: {profile: Content struggle}
+    suggest: [tutoring, practice_set, peer_study_group]
+    because: "Pattern suggests the material itself is the hurdle ({profile})"
+    weight: 3
+  - when: {profile: Time management}
+    suggest: [deadline_planning, staged_deadlines]
+    because: "Pattern suggests time management: work slips while attendance holds up"
+    weight: 3
+  - when: {profile: Disengaging}
+    suggest: [personal_checkin, peer_study_group, attendance_conversation]
+    because: "Pattern suggests gradual disengagement: attendance and activity are slipping"
+    weight: 3
+  - when: {profile: Sudden drop}
+    suggest: [wellbeing_checkin, student_services_referral]
+    because: "Pattern suggests a sudden change: a long break in activity and a run of missed classes"
+    weight: 4
+
+  # --- by priority ---
+  - when: {priority: High}
+    suggest: [personal_checkin]
+    because: "{priority} support priority: a personal conversation is the best first step"
+    weight: 1.5
+
+# Always applied, so every flagged student has at least one suggestion.
+fallback:
+  suggest: [personal_checkin]
+  because: "{priority} support priority: a short check-in to see how things are going"

@@ -18,6 +18,7 @@ import psycopg
 from config import settings
 from etl.load_synthetic import copy_frame
 from features.build_features import query_df
+from ml.cluster_profiles import space
 from ml.data import load_dataset
 from ml.explain import contributions, explain, write_explanations
 from ml.train import ARTIFACTS
@@ -39,15 +40,26 @@ def predict(conn, version: str, terms: list[str], weeks: list[int], explain_reas
         week=df["week"].astype(int),
         prob=prob.round(4), band=risk.band(prob), projected_mark=q[:, 1].round(1), pi_low=q[:, 0].round(1),
         pi_high=q[:, 2].round(1), model_version=version)
+    # explanations and profiles go with them (ON DELETE CASCADE); teacher feedback is kept (SET NULL)
     conn.execute("DELETE FROM ml.predictions WHERE model_version = %s AND term = ANY(%s) AND week = ANY(%s)",
-                 [version, terms, weeks])  # explanations go with them (ON DELETE CASCADE)
+                 [version, terms, weeks])
     copy_frame(conn, "ml.predictions", out)
-    if explain_reasons:
-        ids = query_df(conn, "SELECT prediction_id, student_key, section_id, week FROM ml.predictions"
-                             " WHERE model_version = %s AND term = ANY(%s) AND week = ANY(%s)", [version, terms, weeks])
-        pid = out.merge(ids, on=["student_key", "section_id", "week"], how="left")["prediction_id"].to_numpy()
-        expl = explain(df.reset_index(drop=True), contributions(risk, df))
-        out.attrs["explanations"] = write_explanations(conn, expl, pid)
+    if not explain_reasons:
+        return out
+    ids = query_df(conn, "SELECT prediction_id, student_key, section_id, week FROM ml.predictions"
+                         " WHERE model_version = %s AND term = ANY(%s) AND week = ANY(%s)", [version, terms, weeks])
+    pid = out.merge(ids, on=["student_key", "section_id", "week"], how="left")["prediction_id"].to_numpy()
+    df = df.reset_index(drop=True)
+    contrib = contributions(risk, df)
+    out.attrs["explanations"] = write_explanations(conn, explain(df, contrib), pid)
+
+    profile_file = ARTIFACTS / version / "profiles.joblib"
+    if profile_file.exists():  # fitted by `python -m ml.cluster_profiles`
+        flag = out["band"].to_numpy() != "Low"
+        profile, confidence = joblib.load(profile_file).assign(space(df[flag], contrib[flag]))
+        copy_frame(conn, "ml.profiles", pd.DataFrame({"prediction_id": pid[flag], "profile": profile,
+                                                       "confidence": confidence.round(3)}))
+        out.attrs["profiles"] = int(flag.sum())
     return out
 
 
@@ -64,7 +76,8 @@ def main(argv=None) -> None:
         out = predict(conn, version, terms, a.weeks, explain_reasons=not a.no_explain)
         conn.commit()
     print(f"ml.predictions: {len(out):,} rows for {terms}, model {version}; "
-          f"ml.explanations: {out.attrs.get('explanations', 0):,} reasons")
+          f"ml.explanations: {out.attrs.get('explanations', 0):,} reasons; "
+          f"ml.profiles: {out.attrs.get('profiles', 0):,}")
     if len(out):
         print(out.groupby(["term", "band"]).size().unstack(fill_value=0))
 

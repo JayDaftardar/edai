@@ -5,7 +5,18 @@ import plotly.graph_objects as go
 import streamlit as st
 from plotly.subplots import make_subplots
 
-from common import PRIORITY_BADGE, PRIORITY_COLOUR, PRIORITY_HELP, ApiError, api, require_login, show_error
+from common import (
+    PRIORITY_BADGE,
+    PRIORITY_COLOUR,
+    PRIORITY_HELP,
+    PROFILE_HELP,
+    VERDICT_LABEL,
+    ApiError,
+    api,
+    post,
+    require_login,
+    show_error,
+)
 
 term, week = require_login()
 
@@ -64,8 +75,66 @@ if explanation:
         st.subheader("What's going well")
         for r in explanation["going_well"] or [{"reason": "Nothing stands out this week."}]:
             st.markdown(f"- {r['reason']}")
-    st.caption("Reasons come from the model's own explanation (SHAP) and describe observable behaviour only. "
-               "Suggested actions and feedback arrive in Phase 8.")
+    st.caption("Reasons come from the model's own explanation (SHAP) and describe observable behaviour only.")
+
+if flash := st.session_state.pop("flash", None):
+    st.success(flash)
+
+
+def save(path: str, message: str, **body) -> None:
+    try:
+        post(path, student_key=key, section_id=sec["section_id"], week=week, **body)
+    except ApiError as e:
+        show_error(e)
+        return
+    st.session_state["flash"] = message
+    st.rerun()
+
+
+# --- suggested next steps, feedback, history ---------------------------------------------
+try:
+    rec = api(f"/students/{key}/recommendations", subject=subject, week=week)["sections"][0]
+except ApiError as e:
+    rec = None
+    show_error(e)
+if rec:
+    st.subheader("Suggested next steps")
+    if rec["profile"]:
+        st.caption(f"Profile: **{rec['profile']}** ({rec['profile_confidence']:.0%} match). {PROFILE_HELP}.")
+    if not rec["suggestions"]:
+        st.caption("Low priority this week: no action suggested.")
+    for s in rec["suggestions"]:
+        with st.container(border=True):
+            c1, c2 = st.columns([5, 1], vertical_alignment="center")
+            c1.markdown(f"**{s['title']}**  \n{s['description']}  \n*Because:* {s['because']}")
+            if c2.button("Log as done", key=f"log_{s['action']}"):
+                save("/interventions", f"Logged: {s['title']}", action=s["action"])
+    with st.expander("Log a different action"), st.form("other_action", clear_on_submit=True):
+        what = st.text_input("What did you do?")
+        when = st.date_input("Date")
+        if st.form_submit_button("Log action") and what:
+            save("/interventions", "Action logged", action="other", action_date=when.isoformat(), note=what)
+
+    st.subheader("Your view on this flag")
+    with st.form("feedback", clear_on_submit=True):
+        verdict = st.radio("Does this match what you see?", list(VERDICT_LABEL), format_func=VERDICT_LABEL.get,
+                           horizontal=True)
+        note = st.text_input("Note (optional)")
+        if st.form_submit_button("Save feedback", type="primary"):
+            save("/feedback", "Feedback saved, thank you", verdict=verdict, note=note or None)
+
+try:
+    hist = api(f"/students/{key}/history", subject=subject)["sections"]
+except ApiError:
+    hist = []
+events = [{"Week": f["week"], "Type": "Feedback", "What": VERDICT_LABEL[f["verdict"]], "Note": f["note"] or "",
+           "By": f["teacher_id"], "Simulated": f["simulated"]} for h in hist for f in h["feedback"]]
+events += [{"Week": a["week"], "Type": "Action", "What": a["action_title"], "Note": a["note"] or "",
+            "By": a["teacher_id"], "Simulated": a["simulated"]} for h in hist for a in h["interventions"]]
+events = [e for e in events if e["Week"] <= week]
+if events:
+    st.subheader("History")
+    st.dataframe(pd.DataFrame(events).sort_values("Week", ascending=False), hide_index=True, width="stretch")
 
 # --- timeline ---------------------------------------------------------------------
 st.subheader("Week by week")

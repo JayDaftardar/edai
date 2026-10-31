@@ -65,8 +65,17 @@ def section_students(section_id: str, request: Request,
                    AND h.model_version = p.model_version AND h.week <= p.week) AS probability_trend,
                p.projected_mark, p.pi_low AS mark_low, p.pi_high AS mark_high,
                f.att_rate_4w AS attendance_4w, f.score_latest AS latest_score,
-               f.n_late::int AS late_submissions, f.n_missing::int AS overdue_assignments
+               f.n_late::int AS late_submissions, f.n_missing::int AS overdue_assignments,
+               pr.profile,
+               fb.verdict AS review_status, fb.week AS last_review_week,
+               (SELECT count(*) FROM ml.interventions i WHERE i.student_key = p.student_key
+                  AND i.section_id = p.section_id AND i.week <= p.week) AS actions_logged
         FROM ml.predictions p
+        LEFT JOIN ml.profiles pr ON pr.prediction_id = p.prediction_id
+        LEFT JOIN LATERAL (
+            SELECT verdict, week FROM ml.feedback fb WHERE fb.student_key = p.student_key
+               AND fb.section_id = p.section_id AND fb.week <= p.week ORDER BY fb.week DESC, fb.created_at DESC LIMIT 1
+        ) fb ON TRUE
         LEFT JOIN ml.predictions prev ON prev.student_key = p.student_key AND prev.section_id = p.section_id
              AND prev.week = p.week - 1 AND prev.model_version = p.model_version
         LEFT JOIN features.weekly_snapshot f ON f.student_key = p.student_key AND f.section_id = p.section_id

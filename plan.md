@@ -350,26 +350,26 @@ Brief requirement: *"Predict risk using at least four academic indicators and pr
 **Goal:** turn insight into suggested action, and capture teacher judgement.
 
 **Risk profiles (clustering)**
-- [ ] `ml/cluster_profiles.py`: GMM (or k-means) on behaviour features of flagged students
-- [ ] Name clusters by inspection: Disengaging, Content struggle, Time management, Sudden drop
-- [ ] Validate against `synthetic_truth` (adjusted Rand index / purity)
-- [ ] Store `ml.profiles(prediction_id, profile, confidence)`
+- [x] `ml/cluster_profiles.py`: GMM (or k-means) on behaviour features of flagged students
+- [x] Name clusters by inspection: Disengaging, Content struggle, Time management, Sudden drop
+- [x] Validate against `synthetic_truth` (adjusted Rand index / purity)
+- [x] Store `ml.profiles(prediction_id, profile, confidence)`
 
 **Intervention playbook**
-- [ ] `ml/playbook.yaml`: profile + top reasons → actions, each with rationale, e.g.
+- [x] `ml/playbook.yaml`: profile + top reasons → actions, each with rationale, e.g.
   - Time management → deadline-planning check-in; staged deadlines
   - Content struggle → tutoring / office hours; targeted practice set
   - Disengaging → personal check-in; peer study group
   - Sudden drop → private wellbeing check-in; referral to student services
-- [ ] Rules engine returns ranked suggestions with "because …" text
-- [ ] Playbook editable without retraining
+- [x] Rules engine returns ranked suggestions with "because …" text
+- [x] Playbook editable without retraining
 
 **Faculty feedback**
-- [ ] Feedback form on Student Detail: Agree / Disagree / Already aware / Not relevant + note
-- [ ] "Action taken" logging → `ml.interventions(student_key, section_id, type, date, teacher_id, note)`
-- [ ] `ml.feedback(prediction_id, teacher_id, verdict, note, created_at)`
-- [ ] Model Health: agreement rate over time, list of "Disagree" cases for review
-- [ ] Simulated teacher feedback for synthetic demos (agree more often when truth says at-risk)
+- [x] Feedback form on Student Detail: Agree / Disagree / Already aware / Not relevant + note
+- [x] "Action taken" logging → `ml.interventions(student_key, section_id, type, date, teacher_id, note)`
+- [x] `ml.feedback(prediction_id, teacher_id, verdict, note, created_at)`
+- [x] Model Health: agreement rate over time, list of "Disagree" cases for review
+- [x] Simulated teacher feedback for synthetic demos (agree more often when truth says at-risk)
 
 **Exit criteria**
 - Every High/Medium student has ≥ 1 suggestion with a reason
@@ -473,7 +473,7 @@ Brief requirement: *"Predict risk using at least four academic indicators and pr
 - [x] MVP checkpoint (docs/mvp_demo.md)
 - [x] Phase 6 — API layer (8 read endpoints, token auth + role scoping, access log; Phase 8/9 endpoints come with those phases)
 - [x] Phase 7 — Faculty dashboard (usability pass with real people still to do; script in docs/dashboard.md)
-- [ ] Phase 8 — Interventions & feedback
+- [x] Phase 8 — Interventions & feedback (profiles match true cause 52.5% vs ~25% chance — a hint; every flagged student gets ≥1 suggestion; feedback/actions round-trip)
 - [ ] Phase 9 — Bias monitoring & responsible use
 - [ ] Phase 10 — Enhancements
 - [ ] Phase 11 — Hardening & delivery

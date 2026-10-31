@@ -146,3 +146,26 @@ def test_wording_guide_no_labelling_language():
     for path in [*DASH.glob("*.py"), *DASH.glob("pages/*.py")]:
         text = path.read_text(encoding="utf-8").lower()
         assert not re.search(r"at[- ]risk|risky student|weak student|failing student", text), path.name
+
+
+def test_suggestions_feedback_and_actions_round_trip(dash):
+    users, conninfo = dash
+    with psycopg.connect(conninfo) as conn:
+        key, subject = conn.execute("""
+            SELECT p.student_key, s.subject_id FROM ml.predictions p JOIN core.sections s USING (section_id)
+            WHERE s.teacher_id = %s AND p.week = 6 AND p.band = 'High' ORDER BY p.prob DESC LIMIT 1""",
+                                    [users["teacher"]["user_id"]]).fetchone()
+    at = run("pages/2_Student_Detail.py", users["teacher"], week=6, student_key=key, subject_id=subject)
+    assert "Suggested next steps" in [s.value for s in at.subheader]
+    log_buttons = [b for b in at.button if b.label == "Log as done"]
+    assert log_buttons
+    log_buttons[0].click().run()
+    assert not at.exception and at.success[0].value.startswith("Logged:")
+    at.radio[0].set_value("already_aware")
+    next(b for b in at.button if b.label == "Save feedback").click().run()
+    assert not at.exception and at.success[0].value == "Feedback saved, thank you"
+    history = at.dataframe[0].value
+    assert {"Feedback", "Action"} <= set(history["Type"]) and "Already aware" in set(history["What"])
+    with psycopg.connect(conninfo) as conn:
+        assert conn.execute("SELECT verdict FROM ml.feedback WHERE student_key = %s AND NOT simulated"
+                            " ORDER BY feedback_id DESC LIMIT 1", [key]).fetchone() == ("already_aware",)

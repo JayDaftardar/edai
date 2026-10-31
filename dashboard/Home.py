@@ -3,7 +3,16 @@
 import pandas as pd
 import streamlit as st
 
-from common import ApiError, api, open_student, priority_table, require_login, section_students, show_error
+from common import (
+    ApiError,
+    api,
+    open_student,
+    priority_table,
+    require_login,
+    review_filters,
+    section_students,
+    show_error,
+)
 
 term, week = require_login()
 me = st.session_state["me"]
@@ -45,6 +54,7 @@ only_new = st.toggle("Only newly flagged", value=False)
 show = (new if only_new else flagged).copy()
 show["order"] = show["support_priority"].map({"High": 0, "Medium": 1})
 show = show.sort_values(["order", "probability"], ascending=[True, False]).drop(columns="order")
+show = review_filters(show, "home")
 st.caption("Select a row to open the student.")
 row = priority_table(show.reset_index(drop=True), key="home_table", extra_cols=("subject",))
 if row is not None:
