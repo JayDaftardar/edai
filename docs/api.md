@@ -6,11 +6,11 @@ client read student data only through this API, never straight from the database
 ```bash
 python tasks.py db-migrate        # once: adds core.api_tokens and audit.access_log to an existing DB
 python tasks.py tokens demo       # tokens for one teacher, one advisor, one admin -> data/demo_tokens.json
-python tasks.py api               # http://localhost:8000/docs (interactive; click "Authorize")
+python tasks.py api               # http://localhost:8010/docs (interactive; click "Authorize")
 ```
 
 ```bash
-curl -H "Authorization: Bearer <token>" "localhost:8000/sections/MATH101-2029-T1-01/students?week=7"
+curl -H "Authorization: Bearer <token>" "localhost:8010/sections/MATH101-2029-T1-01/students?week=7"
 ```
 
 ## Access

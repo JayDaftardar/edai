@@ -1,6 +1,6 @@
 """LearnPulse API: the only way the dashboard (or any client) reads student data.
 
-Run:  python tasks.py api        (http://localhost:8000/docs for interactive docs)
+Run:  python tasks.py api        (http://localhost:8010/docs for interactive docs)
 Auth: `Authorization: Bearer <token>`; get demo tokens with `python tasks.py tokens demo`.
 """
 

@@ -41,8 +41,12 @@ def timeline(student_key: str, request: Request, subject: str | None = Query(Non
         weeks = conn.execute("""
             WITH med AS (
                 SELECT week,
-                       percentile_cont(0.5) WITHIN GROUP (ORDER BY att_rate_4w)  AS section_median_attendance_4w,
-                       percentile_cont(0.5) WITHIN GROUP (ORDER BY score_latest) AS section_median_latest_score,
+                       percentile_cont(0.5) WITHIN GROUP (ORDER BY att_rate_4w)   AS section_median_attendance_4w,
+                       percentile_cont(0.25) WITHIN GROUP (ORDER BY att_rate_4w)  AS section_p25_attendance_4w,
+                       percentile_cont(0.75) WITHIN GROUP (ORDER BY att_rate_4w)  AS section_p75_attendance_4w,
+                       percentile_cont(0.5) WITHIN GROUP (ORDER BY score_latest)  AS section_median_latest_score,
+                       percentile_cont(0.25) WITHIN GROUP (ORDER BY score_latest) AS section_p25_latest_score,
+                       percentile_cont(0.75) WITHIN GROUP (ORDER BY score_latest) AS section_p75_latest_score,
                        percentile_cont(0.5) WITHIN GROUP (ORDER BY clicks_wk)    AS section_median_clicks
                 FROM features.weekly_snapshot WHERE section_id = %(sec)s GROUP BY week
             )

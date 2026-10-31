@@ -2,51 +2,13 @@
 
 import json
 
-import joblib
-import pandas as pd
 import psycopg
 import pytest
-from fastapi.testclient import TestClient
 from psycopg.rows import dict_row
 
-from api.auth import issue
-from api.main import create_app
-from etl.generate_synthetic import Params, write_run
-from etl.load_synthetic import load_batch
-from features.build_features import build
-from ml import predict as predict_mod
-from ml import train_classifier as tc
-from ml.data import load_dataset, split_by_student
-from ml.train_regressor import train_regressor
+from tests.conftest import TERM, VERSION
 
 pytestmark = pytest.mark.db
-TERM, VERSION = "2032-T1", "api-test"
-
-
-@pytest.fixture(scope="module")
-def seeded(test_db, tmp_path_factory):
-    """One term loaded, features built, a quick model trained, predictions + explanations written, tokens issued."""
-    tmp = tmp_path_factory.mktemp("api")
-    run, _ = write_run(Params(students=300, seed=8, term=TERM, start_date=pd.Timestamp("2032-09-06").date()), tmp)
-    assert load_batch(run, conninfo=test_db, report_dir=None)["status"] == "succeeded"
-    with psycopg.connect(test_db) as conn, pytest.MonkeyPatch.context() as mp:
-        build(conn)
-        conn.commit()
-        train, cal = split_by_student(load_dataset(conn, [TERM]))
-        mp.setattr(tc, "GRID", {"max_depth": [3], "learning_rate": [0.1], "min_child_weight": [1]})
-        model, params, _ = tc.train_xgb(train, cal, log=lambda *_: None)
-        (tmp / VERSION).mkdir()
-        joblib.dump(tc.calibrate(model, params, cal), tmp / VERSION / "classifier.joblib")
-        joblib.dump(train_regressor(train, cal), tmp / VERSION / "regressor.joblib")
-        mp.setattr(predict_mod, "ARTIFACTS", tmp)
-        predict_mod.predict(conn, VERSION, [TERM], list(range(1, 17)))
-        tokens = {"teacher": issue(conn, "T001"), "teacher2": issue(conn, "T002"),
-                  "advisor": issue(conn, "A001"), "admin": issue(conn, "ADM01")}
-        revoked = issue(conn, "T003")
-        conn.execute("UPDATE core.api_tokens SET revoked_at = now() WHERE teacher_id = 'T003'")
-        conn.commit()
-    with TestClient(create_app(test_db)) as client:
-        yield client, tokens, revoked, test_db
 
 
 def H(tokens, who):

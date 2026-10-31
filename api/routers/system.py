@@ -9,7 +9,7 @@ from psycopg import Connection
 
 from api.auth import User, current_user, require_role
 from api.db import current_model_version, get_conn
-from api.schemas import Health, Me, ModelHealth
+from api.schemas import Health, Me, ModelHealth, Term
 from config import ROOT
 
 router = APIRouter(tags=["system"])
@@ -28,6 +28,14 @@ def health(request: Request):
 @router.get("/me", response_model=Me, summary="The authenticated user")
 def me(user: User = Depends(current_user)):
     return Me(user_id=user.user_id, name=user.name, role=user.role)
+
+
+@router.get("/terms", response_model=list[Term], summary="Terms, newest first")
+def terms(_: User = Depends(current_user), conn: Connection = Depends(get_conn)):
+    return conn.execute("""
+        SELECT t.term, t.start_date::text AS start_date, t.weeks,
+               (SELECT max(p.week) FROM ml.predictions p WHERE p.term = t.term AND p.model_version = %s) AS latest_week
+        FROM core.terms t ORDER BY t.start_date DESC""", [current_model_version(conn)]).fetchall()
 
 
 @router.get("/model/health", response_model=ModelHealth, summary="Model version, test metrics, coverage (admin)")

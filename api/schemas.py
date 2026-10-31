@@ -24,6 +24,13 @@ class Me(BaseModel):
     role: Literal["teacher", "advisor", "admin"]
 
 
+class Term(BaseModel):
+    term: str
+    start_date: str
+    weeks: int
+    latest_week: int | None = Field(description="Latest week with predictions for the served model")
+
+
 class SectionSummary(BaseModel):
     section_id: str
     subject_id: str
@@ -53,6 +60,7 @@ class StudentRow(BaseModel):
     previous_priority: Priority | None = Field(description="Priority in the previous week")
     probability_change: float | None = Field(description="Change in probability since the previous week")
     top_reasons: list[str] = Field(description="Up to two 'why flagged' reasons")
+    probability_trend: list[float | None] = Field(description="Probability for weeks 1..week (sparkline)")
     projected_mark: float | None
     mark_low: float | None = Field(description="10th percentile projected final mark")
     mark_high: float | None = Field(description="90th percentile projected final mark")
@@ -89,7 +97,11 @@ class TimelinePoint(BaseModel):
     mark_low: float | None
     mark_high: float | None
     section_median_attendance_4w: float | None
+    section_p25_attendance_4w: float | None
+    section_p75_attendance_4w: float | None
     section_median_latest_score: float | None
+    section_p25_latest_score: float | None
+    section_p75_latest_score: float | None
     section_median_clicks: float | None
 
 

@@ -334,10 +334,10 @@ Brief requirement: *"Predict risk using at least four academic indicators and pr
 4. **Bias & Model Health** (admin, Phase 9)
 
 **Tasks**
-- [ ] API client module; login screen selecting demo role/user
-- [ ] Consistent wording guide: "support priority", "suggested check-in", never "at-risk student"
-- [ ] Week selector to replay the term (great for demos)
-- [ ] Usability pass: 2–3 people act as teachers using a task script
+- [x] API client module; login screen selecting demo role/user
+- [x] Consistent wording guide: "support priority", "suggested check-in", never "at-risk student"
+- [x] Week selector to replay the term (great for demos)
+- [ ] Usability pass: 2–3 people act as teachers using a task script (script ready in docs/dashboard.md)
 
 **Exit criteria**
 - Brief's example student findable from home page in ≤ 2 clicks
@@ -472,7 +472,7 @@ Brief requirement: *"Predict risk using at least four academic indicators and pr
 - [x] Phase 5 — Explainability (accuracy 87.9% vs 70% target; time-management 50% — model leans on marks, see docs/explainability.md)
 - [x] MVP checkpoint (docs/mvp_demo.md)
 - [x] Phase 6 — API layer (8 read endpoints, token auth + role scoping, access log; Phase 8/9 endpoints come with those phases)
-- [ ] Phase 7 — Faculty dashboard
+- [x] Phase 7 — Faculty dashboard (usability pass with real people still to do; script in docs/dashboard.md)
 - [ ] Phase 8 — Interventions & feedback
 - [ ] Phase 9 — Bias monitoring & responsible use
 - [ ] Phase 10 — Enhancements

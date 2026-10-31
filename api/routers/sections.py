@@ -60,6 +60,9 @@ def section_students(section_id: str, request: Request,
                coalesce((SELECT array_agg(e.reason ORDER BY e.rank) FROM ml.explanations e
                          WHERE e.prediction_id = p.prediction_id AND e.direction = 'risk' AND e.rank <= 2),
                         '{}') AS top_reasons,
+               (SELECT array_agg(h.prob ORDER BY h.week) FROM ml.predictions h
+                 WHERE h.student_key = p.student_key AND h.section_id = p.section_id
+                   AND h.model_version = p.model_version AND h.week <= p.week) AS probability_trend,
                p.projected_mark, p.pi_low AS mark_low, p.pi_high AS mark_high,
                f.att_rate_4w AS attendance_4w, f.score_latest AS latest_score,
                f.n_late::int AS late_submissions, f.n_missing::int AS overdue_assignments

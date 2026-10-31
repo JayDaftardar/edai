@@ -18,6 +18,10 @@ extend-exclude = ["notebooks"]
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP"]
 
+[tool.ruff.lint.isort]
+# dashboard/ modules are imported as top-level names (Streamlit runs with dashboard/ on sys.path)
+known-first-party = ["api", "config", "etl", "features", "ml", "tasks", "common", "api_client"]
+
 [tool.ruff.lint.flake8-bugbear]
 # FastAPI's dependency-injection idiom
 extend-immutable-calls = ["fastapi.Depends", "fastapi.Query", "api.auth.require_role"]

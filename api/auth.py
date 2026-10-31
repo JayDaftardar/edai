@@ -123,6 +123,24 @@ def demo_users(conn) -> list[tuple[str, str, str]]:
     return [u for u in [teacher, *others] if u]
 
 
+def brief_example_teacher(conn) -> tuple[str, str, str, int] | None:
+    """Teacher of the MVP demo student (ml/demo.py) in the test term, to open the demo at week 7."""
+    try:
+        from ml.demo import pick
+        from ml.predict import latest_version
+        from ml.terms import load_terms
+
+        term = load_terms()["test"]["term"]
+        key = pick(conn, term, latest_version())
+    except Exception:  # no model or predictions yet
+        return None
+    if key is None:
+        return None
+    row = conn.execute("SELECT t.teacher_id, t.name FROM core.sections s JOIN core.teachers t USING (teacher_id)"
+                       " WHERE s.section_id = %s", [key[1]]).fetchone()
+    return (row[0], row[1], term, 7)
+
+
 def main(argv=None) -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -144,10 +162,16 @@ def main(argv=None) -> None:
         else:
             tokens = [{"user_id": uid, "name": name, "role": role, "token": issue(conn, uid, "demo")}
                       for uid, name, role in demo_users(conn)]
+            brief = brief_example_teacher(conn)
+            if brief:
+                uid, name, term, week = brief
+                tokens.insert(0, {"user_id": uid, "name": name, "role": "teacher", "term": term, "week": week,
+                                  "label": "Teacher of the brief's example student",
+                                  "token": issue(conn, uid, "demo-brief")})
             DEMO_TOKENS_FILE.parent.mkdir(parents=True, exist_ok=True)
             DEMO_TOKENS_FILE.write_text(json.dumps(tokens, indent=2) + "\n")
             for t in tokens:
-                print(f"{t['role']:<8} {t['user_id']:<6} {t['name']:<20} {t['token']}")
+                print(f"{t['role']:<8} {t['user_id']:<6} {t['name']:<20} {t.get('label', '')}")
             print(f"saved to {DEMO_TOKENS_FILE} (git-ignored)")
 
 
