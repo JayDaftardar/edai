@@ -181,7 +181,9 @@ def _term_features(conn, term: str, b: pd.DataFrame) -> pd.DataFrame:
         is_due, done = d < cut, s < cut
         late = done & is_due & (s > d)
         missing = is_due & ~done
-        lateness = np.where(done & is_due, (s - d) / 24, np.where(missing, (cut - d) / 24, np.nan))
+        # days late (negative = early) of work actually submitted; outstanding work is in n_missing instead,
+        # since "overdue so far" grows with an assignment's age and would swamp the trend
+        lateness = np.where(done & is_due, (s - d) / 24, np.nan)
     f["n_due"] = is_due.sum(1).astype(float)
     f["completion_rate"] = div((done & is_due).sum(1), f["n_due"])
     f["n_late"] = late.sum(1).astype(float)
@@ -254,12 +256,17 @@ def compute(conn, terms: list[str]) -> pd.DataFrame:
 # ---------------------------------------------------------------------------
 
 
+# Per-section lookups (API timelines and section medians)
+SECTION_INDEX = "CREATE INDEX IF NOT EXISTS weekly_snapshot_section ON features.weekly_snapshot (section_id, week)"
+
+
 def _ensure_snapshot_table(conn) -> None:
     cols = [r[0] for r in conn.execute(
         "SELECT column_name FROM information_schema.columns WHERE table_schema = 'features'"
         " AND table_name = 'weekly_snapshot' ORDER BY ordinal_position")]
     expected = ID_COLS + [c for c in FEATURES if c != "week"]
     if cols == expected:
+        conn.execute(SECTION_INDEX)
         return
     conn.execute("DROP TABLE IF EXISTS features.weekly_snapshot")  # feature set changed: rebuild
     feats = sql.SQL(", ").join(sql.SQL("{} real").format(sql.Identifier(c)) for c in expected[len(ID_COLS):])
@@ -269,6 +276,7 @@ def _ensure_snapshot_table(conn) -> None:
         " PRIMARY KEY (student_key, section_id, week),"
         " FOREIGN KEY (student_key, section_id) REFERENCES core.enrolments)").format(feats))
     conn.execute("CREATE INDEX ON features.weekly_snapshot (term, week)")
+    conn.execute(SECTION_INDEX)
 
 
 def write(conn, df: pd.DataFrame, terms: list[str]) -> None:

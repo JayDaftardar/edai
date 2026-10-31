@@ -1,0 +1,134 @@
+# Plain-language reasons, shown to teachers next to a prediction.
+#
+# SHAP values are summed per FACTOR so the reasons shown are distinct ideas. Each reason is written
+# from the factor's most influential feature, using that feature's template.
+#
+# Template fields: any feature name (e.g. {att_rate_4w:.0%}), plus for every feature f:
+#   {f_pts}      value x 100           {f_abs_pts}  |value x 100|      {f_abs}  |value|
+#   {f_dir}      above / below         {f_trend}    rising / falling   {f_updown}  up / down
+# Variants, tried in order: `missing` (value is blank), `zero` (value is 0), `protective` (factor lowers
+# risk), then `text`. A blank feature is only used as a reason if it has a `missing` variant, i.e. the
+# absence itself means something ("no marks yet"); otherwise the factor's next feature is used.
+#
+# Wording guide: describe observable behaviour, never the student ("at-risk", "weak", "lazy"), and
+# never mention demographic attributes. Edit freely; no retraining needed.
+
+min_abs_shap: 0.05      # factors with smaller contributions (log-odds) are not shown
+max_risk_reasons: 3
+max_protective_reasons: 2
+
+factors:
+  attendance:
+    label: Attendance
+    features: [att_rate_4w, att_rate_cum, att_slope_4w, att_gap_section, consec_absences, att_rate_all_subjects]
+  attendance_records:
+    label: Attendance records
+    features: [att_unrecorded_share]
+  score_level:
+    label: Marks
+    features: [score_mean, score_latest, score_z_mean, score_vs_subject, grade_mean]
+  score_trend:
+    label: Marks trend
+    features: [score_slope_4w, score_vs_baseline, n_subjects_declining]
+  missed_assessments:
+    label: Assessments taken
+    features: [assessments_missed]
+  lateness:
+    label: Submission timing
+    features: [n_late, mean_days_late, lateness_slope]
+  missing_work:
+    label: Outstanding work
+    features: [n_missing, overdue_days_max, completion_rate, n_missing_all_subjects, n_due]
+  activity:
+    label: Online learning activity
+    features: [clicks_wk, clicks_4w_mean, clicks_slope_4w, clicks_drop, inactivity_days, minutes_wk, active_days_wk]
+  # Context shapes the prediction but describes the subject or the calendar, not the student: never shown.
+  # (assessments_taken mostly measures how far into the term we are.)
+  context:
+    hidden: true
+    features: [week, subject_difficulty, subject_week_median_pct, subject_median_score, assessments_taken]
+
+templates:
+  att_rate_4w:
+    text: "Attended {att_rate_4w:.0%} of classes in the last 4 weeks"
+    missing: "No attendance recorded in the last 4 weeks"
+  att_rate_cum:
+    text: "Attended {att_rate_cum:.0%} of classes so far this term"
+    missing: "No attendance recorded yet this term"
+  att_slope_4w:
+    text: "Attendance {att_slope_4w_trend} by {att_slope_4w_abs_pts:.0f} points a week over the last 4 weeks"
+    zero: "Attendance steady over the last 4 weeks"
+  att_gap_section:
+    text: "Attendance {att_gap_section_abs_pts:.0f} points {att_gap_section_dir} the class median"
+  consec_absences:
+    text: "Missed the last {consec_absences:.0f} classes in a row"
+    zero: "Attended the most recent class"
+  att_rate_all_subjects:
+    text: "Attends {att_rate_all_subjects:.0%} of classes across all subjects"
+  att_unrecorded_share:
+    text: "No attendance mark for {att_unrecorded_share:.0%} of classes held"
+    protective: "Attendance consistently recorded"
+    zero: "Attendance recorded for every class"
+
+  score_mean:
+    text: "Average mark so far {score_mean:.0%} (subject median {subject_median_score:.0%})"
+    missing: "No marked assessments yet"
+  score_latest:
+    text: "Most recent assessment score {score_latest:.0%}"
+    missing: "No marked assessments yet"
+  score_z_mean:
+    text: "Marks typically {score_z_mean_abs:.1f} standard deviations {score_z_mean_dir} classmates on the same assessments"
+  score_vs_subject:
+    text: "Average mark {score_vs_subject_abs_pts:.0f} points {score_vs_subject_dir} the subject median"
+  grade_mean:
+    text: "Average assignment grade {grade_mean:.0f}/100"
+  score_slope_4w:
+    text: "Marks {score_slope_4w_trend} by {score_slope_4w_abs_pts:.1f} points a week over the last 4 weeks"
+  score_vs_baseline:
+    text: "Recent marks {score_vs_baseline_abs_pts:.0f} points {score_vs_baseline_dir} own early-term average"
+  n_subjects_declining:
+    text: "Marks falling in {n_subjects_declining:.0f} subjects"
+    zero: "Marks not falling in any subject"
+  assessments_missed:
+    text: "Missed {assessments_missed:.0f} assessment(s) so far"
+    zero: "Has sat every assessment so far"
+
+  n_late:
+    text: "{n_late:.0f} of {n_due:.0f} assignments submitted late"
+    zero: "No late submissions"
+  mean_days_late:
+    text: "Late work averages {mean_days_late:.1f} days late"
+    zero: "Work handed in on time"
+  lateness_slope:
+    text: "Submissions getting later: about {lateness_slope_abs:.1f} more days late with each assignment"
+    protective: "Submissions getting earlier: about {lateness_slope_abs:.1f} days earlier with each assignment"
+  n_missing:
+    text: "{n_missing:.0f} assignment(s) overdue and not yet submitted"
+    zero: "No overdue assignments"
+  overdue_days_max:
+    text: "An assignment is {overdue_days_max:.0f} days overdue"
+    zero: "No overdue assignments"
+  completion_rate:
+    text: "Submitted {completion_rate:.0%} of assignments due so far"
+  n_missing_all_subjects:
+    text: "{n_missing_all_subjects:.0f} overdue assignments across all subjects"
+    zero: "No overdue work in any subject"
+  n_due:
+    text: "{n_due:.0f} assignments due so far"
+
+  clicks_wk:
+    text: "{clicks_wk:.0f} online learning interactions this week"
+  clicks_4w_mean:
+    text: "Averaging {clicks_4w_mean:.0f} online learning interactions a week"
+  clicks_slope_4w:
+    text: "Online learning activity {clicks_slope_4w_trend} over the last 4 weeks"
+  clicks_drop:
+    text: "Online learning activity {clicks_drop_updown} {clicks_drop_abs_pts:.0f}% compared with early term"
+  inactivity_days:
+    text: "No online learning activity for {inactivity_days:.0f} days"
+    protective: "Active online within the last {inactivity_days:.0f} days"
+    zero: "Active online on the last day of the week"
+  minutes_wk:
+    text: "{minutes_wk:.0f} minutes of online study this week"
+  active_days_wk:
+    text: "Active online on {active_days_wk:.0f} days this week"

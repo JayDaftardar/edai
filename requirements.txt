@@ -7,8 +7,10 @@ pandas==3.1.0
 plotly==7.1.0
 psycopg==3.3.6
 psycopg-binary==3.3.6
+psycopg-pool==3.3.3
 pydantic==2.14.2
 pytest==9.2.0
+httpx==0.28.1
 python-dotenv==1.2.4
 PyYAML==6.0.3
 ruff==0.17.3

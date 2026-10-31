@@ -14,6 +14,7 @@ from psycopg import sql
 from config import ROOT, settings
 
 SCHEMA_FILE = ROOT / "db" / "schema.sql"
+MIGRATIONS_DIR = ROOT / "db" / "migrations"
 APP_SCHEMAS = ["raw", "core", "features", "ml", "audit", "restricted"]
 
 
@@ -52,12 +53,13 @@ def db_init(db_name: str | None = None) -> None:
 
 
 def db_reset(db_name: str | None = None) -> None:
-    """Drop all LearnPulse schemas and re-apply db/schema.sql."""
+    """Drop all LearnPulse schemas and re-apply db/schema.sql plus every migration."""
     ddl = SCHEMA_FILE.read_text(encoding="utf-8")
     with psycopg.connect(settings.conninfo(dbname=db_name)) as conn:
         for schema in APP_SCHEMAS:
             conn.execute(sql.SQL("DROP SCHEMA IF EXISTS {} CASCADE").format(sql.Identifier(schema)))
         conn.execute(ddl)
+        _apply_migrations(conn)
         n = conn.execute(
             "SELECT count(*) FROM information_schema.tables WHERE table_schema = ANY(%s)", [APP_SCHEMAS]
         ).fetchone()[0]
@@ -70,6 +72,22 @@ def setup_terms() -> None:
     _setup()
 
 
+def _apply_migrations(conn) -> list[str]:
+    """Apply db/migrations/*.sql in name order. Each file must be idempotent (IF NOT EXISTS)."""
+    names = []
+    for path in sorted(MIGRATIONS_DIR.glob("*.sql")):
+        conn.execute(path.read_text(encoding="utf-8"))
+        names.append(path.name)
+    return names
+
+
+def db_migrate(db_name: str | None = None) -> None:
+    """Bring an existing database up to date without dropping data."""
+    with psycopg.connect(settings.conninfo(dbname=db_name)) as conn:
+        names = _apply_migrations(conn)
+    print(f"migrations applied: {names or 'none'}")
+
+
 def run(*cmd: str) -> None:
     sys.exit(subprocess.call([sys.executable, "-m", *cmd], cwd=ROOT))
 
@@ -77,12 +95,15 @@ def run(*cmd: str) -> None:
 TASKS = {
     "db-init": lambda: db_init(),
     "db-reset": lambda: db_reset(),
+    "db-migrate": lambda: db_migrate(),
     "generate": lambda *args: run("etl.generate_synthetic", *args),
     "load-synthetic": lambda *args: run("etl.load_synthetic", *args),
     "setup-terms": lambda: setup_terms(),
     "features": lambda *args: run("features.build_features", *args),
     "train": lambda *args: run("ml.train", *args),
     "predict": lambda *args: run("ml.predict", *args),
+    "tokens": lambda *args: run("api.auth", *args),
+    "api": lambda *args: run("uvicorn", "api.main:app", "--port", "8000", *args),
     "lint": lambda *args: run("ruff", "check", ".", *args),
     "test": lambda *args: run("pytest", *args),
 }

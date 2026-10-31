@@ -193,6 +193,19 @@ CREATE TABLE ml.predictions (
 CREATE INDEX ON ml.predictions (section_id, week);
 CREATE INDEX ON ml.predictions (term, week, model_version);
 
+-- Phase 5: plain-language reasons per prediction (factor-level SHAP; see ml/reasons.yaml)
+CREATE TABLE ml.explanations (
+    prediction_id bigint NOT NULL REFERENCES ml.predictions ON DELETE CASCADE,
+    direction     text NOT NULL CHECK (direction IN ('risk', 'protective')),
+    rank          smallint NOT NULL,
+    factor        text NOT NULL,
+    feature       text NOT NULL,           -- most influential feature in the factor; the reason's source
+    raw_value     real,                    -- that feature's value
+    shap_value    real NOT NULL,           -- factor total, log-odds
+    reason        text NOT NULL,
+    PRIMARY KEY (prediction_id, direction, rank)
+);
+
 -- ---------------------------------------------------------------------------
 -- ml: synthetic answer key (evaluation only; never a model input)
 -- ---------------------------------------------------------------------------

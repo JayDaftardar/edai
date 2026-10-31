@@ -253,16 +253,16 @@ learnpulse/
 **Goal:** every prediction comes with short, accurate, human-readable reasons.
 
 **Tasks**
-- [ ] `ml/explain.py`: SHAP TreeExplainer on each prediction batch
-- [ ] Store `ml.explanations(prediction_id, feature, raw_value, shap_value, rank)`
-- [ ] `ml/reasons.yaml`: template per feature, e.g.
+- [x] `ml/explain.py`: SHAP TreeExplainer on each prediction batch
+- [x] Store `ml.explanations(prediction_id, feature, raw_value, shap_value, rank)`
+- [x] `ml/reasons.yaml`: template per feature, e.g.
   - `score_slope_4w` → "Quiz scores fell {pct}% over the last 4 weeks"
   - `late_count` → "{n} of the last {m} assignments submitted late"
   - `activity_drop` → "Online learning activity down {pct}% vs early term"
-- [ ] Top 3 risk-increasing reasons + top 2 protective factors ("what's going well")
-- [ ] Global explanations: SHAP summary plot, feature importance, dependence plots for top features
-- [ ] **Explanation accuracy check** with `synthetic_truth`: % of flagged students whose top-3 reasons include their true cause (target ≥ 70%)
-- [ ] Guardrail: reasons never reference demographic attributes (they aren't features anyway — asserted in tests)
+- [x] Top 3 risk-increasing reasons + top 2 protective factors ("what's going well")
+- [x] Global explanations: SHAP summary plot, feature importance, dependence plots for top features
+- [x] **Explanation accuracy check** with `synthetic_truth`: % of flagged students whose top-3 reasons include their true cause (target ≥ 70%)
+- [x] Guardrail: reasons never reference demographic attributes (they aren't features anyway — asserted in tests)
 
 **Deliverables:** explanations table, reasons templates, explanation-accuracy report.
 
@@ -276,10 +276,10 @@ learnpulse/
 
 Brief requirement: *"Predict risk using at least four academic indicators and provide explainable predictions."*
 
-- [ ] Uses attendance, assessments, assignment completion, learning activity (4 indicators)
-- [ ] Calibrated risk predictions per student×subject×week
-- [ ] Plain-language explanations per prediction
-- [ ] Short demo notebook/script showing the brief's example student end to end
+- [x] Uses attendance, assessments, assignment completion, learning activity (4 indicators)
+- [x] Calibrated risk predictions per student×subject×week
+- [x] Plain-language explanations per prediction
+- [x] Short demo notebook/script showing the brief's example student end to end
 
 ---
 
@@ -303,10 +303,10 @@ Brief requirement: *"Predict risk using at least four academic indicators and pr
 | GET | `/model/health` | metrics, version, feedback agreement |
 
 **Tasks**
-- [ ] Routers, Pydantic schemas, DB session handling
-- [ ] Simple auth: API tokens per demo user with role (teacher / advisor / admin); teacher scoped to own sections
-- [ ] Every student-level read logged to `audit.access_log`
-- [ ] OpenAPI docs reviewed; pytest with test DB
+- [x] Routers, Pydantic schemas, DB session handling
+- [x] Simple auth: API tokens per demo user with role (teacher / advisor / admin); teacher scoped to own sections
+- [x] Every student-level read logged to `audit.access_log`
+- [x] OpenAPI docs reviewed; pytest with test DB
 
 **Exit criteria**
 - All read endpoints return correct data for seeded test cases
@@ -469,9 +469,9 @@ Brief requirement: *"Predict risk using at least four academic indicators and pr
 - [x] Phase 2 — Data integration (ETL) (all injected mess detected; CSV/raw/core reconcile; re-load idempotent)
 - [x] Phase 3 — Feature pipeline (36 features, 13 s/term, leakage tests at weeks 3/6/10 + planted-leak check)
 - [x] Phase 4 — Risk prediction (v1 test: PR-AUC 0.827 vs logistic 0.812, ECE 0.011, wk-6 recall@top25% 0.73, brief example 80% flagged in wk 7)
-- [ ] Phase 5 — Explainability
-- [ ] MVP checkpoint
-- [ ] Phase 6 — API layer
+- [x] Phase 5 — Explainability (accuracy 87.9% vs 70% target; time-management 50% — model leans on marks, see docs/explainability.md)
+- [x] MVP checkpoint (docs/mvp_demo.md)
+- [x] Phase 6 — API layer (8 read endpoints, token auth + role scoping, access log; Phase 8/9 endpoints come with those phases)
 - [ ] Phase 7 — Faculty dashboard
 - [ ] Phase 8 — Interventions & feedback
 - [ ] Phase 9 — Bias monitoring & responsible use

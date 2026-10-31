@@ -98,6 +98,15 @@ def test_train_calibrate_predict(two_terms, tmp_path, monkeypatch):
         conn.commit()
         n, bands = conn.execute("SELECT count(*), array_agg(DISTINCT band) FROM ml.predictions"
                                 " WHERE model_version = %s", [version]).fetchone()
+        max_risk, max_protective, explained, n_reasons = conn.execute("""
+            SELECT max(n) FILTER (WHERE direction = 'risk'), max(n) FILTER (WHERE direction = 'protective'),
+                   count(DISTINCT prediction_id), sum(n)
+            FROM (SELECT prediction_id, direction, count(*) AS n FROM ml.explanations
+                  JOIN ml.predictions USING (prediction_id) WHERE model_version = %s GROUP BY 1, 2) x""",
+                                                                      [version]).fetchone()
     n_enrolments = len(other) // 15  # load_dataset returns weeks 1-15
     assert n == len(out) == 2 * n_enrolments
+    assert max_risk <= 3 and max_protective <= 2
+    assert explained > 0.9 * n                          # nearly every prediction has reasons
+    assert n_reasons == out.attrs["explanations"]       # re-run replaced, not duplicated (cascade)
     assert set(bands) <= {"High", "Medium", "Low"}

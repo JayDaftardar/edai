@@ -1,4 +1,4 @@
-# LearnPulse — Data Dictionary (draft, Phase 4)
+# LearnPulse — Data Dictionary (draft, Phase 6)
 
 Source of truth for table definitions: [`db/schema.sql`](../db/schema.sql).
 Feature tables (`features.*`) and ML tables (`ml.*`) are added in Phases 3–8.
@@ -175,7 +175,7 @@ Missing data stays missing (NaN). Blank attendance marks are excluded from rates
 | | mean_days_late | mean days late over late submissions (0 if none) |
 | | n_missing | due but not submitted by the cutoff (may still arrive late) |
 | | overdue_days_max | longest current overdue period, days |
-| | lateness_slope | slope of lateness (days; overdue counts as cutoff − due) across assignments in due order |
+| | lateness_slope | slope of days late (negative = early) across submitted assignments, in due order |
 | | grade_mean | mean grade of work submitted by the cutoff |
 | Activity | clicks_wk, minutes_wk, active_days_wk | LMS activity in the week |
 | | clicks_4w_mean | mean weekly clicks over the last 4 weeks |
@@ -213,6 +213,19 @@ Written by `python tasks.py predict`, one row per model version × student × se
 | projected_mark, pi_low, pi_high | median and 10th / 90th percentile projected final mark |
 | model_version, created_at | artifact in `ml/artifacts/<model_version>/` |
 
+### ml.explanations
+Plain-language reasons per prediction (Phase 5): up to 3 `risk` and 2 `protective` rows per `prediction_id`
+(FK → ml.predictions, ON DELETE CASCADE). See [explainability.md](explainability.md) and
+[`ml/reasons.yaml`](../ml/reasons.yaml).
+
+| Column | Notes |
+|---|---|
+| prediction_id, direction, rank | PK; direction `risk` ("why flagged") or `protective` ("what's going well") |
+| factor | reason group from reasons.yaml (e.g. `attendance`, `lateness`); context features are never shown |
+| feature, raw_value | the factor's most influential feature and its value, which the text is written from |
+| shap_value | factor total TreeSHAP contribution (log-odds); positive raises risk |
+| reason | rendered text, e.g. "2 of 2 assignments submitted late" |
+
 ### ml.synthetic_truth
 Answer key from the synthetic generator, for evaluation only (never a model input). See [synthetic_data.md](synthetic_data.md).
 
@@ -231,6 +244,14 @@ One row per ETL execution: `run_id` (`<batch_id>@<UTC timestamp>`), `batch_id`, 
 
 ### audit.etl_issues
 One row per data-quality issue: `run_id`, `table_name`, `rule`, `severity` (`blocking` / `error` / `warning` / `info`), `row_ref` (source line, or section/week for aggregates), `detail`, `n_rows`. The rules are listed in [csv_import.md](csv_import.md).
+
+### audit.access_log
+One row per student-level API read (Phase 6): `at`, `user_id`, `role`, `method`, `path`, `section_id`,
+`student_key` (null for list reads), `n_students` (size of a list read), `status`.
+
+### core.api_tokens
+API tokens (Phase 6): `token_hash` (SHA-256, PK; the token itself is never stored), `teacher_id` → teachers,
+`label`, `created_at`, `revoked_at`. Created by [db/migrations/001_api.sql](../db/migrations/001_api.sql).
 
 ## raw tables
 `raw.<table>` mirrors each canonical CSV with every column as text, plus `_batch_id` and `_row_num` (line number in the source file). Rows are replaced per batch on reload.
