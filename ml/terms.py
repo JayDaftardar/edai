@@ -24,6 +24,7 @@ def setup_terms(conninfo: str | None = None) -> None:
 
     with psycopg.connect(conninfo or settings.conninfo()) as conn:
         loaded = {t for (t,) in conn.execute("SELECT term FROM core.terms")}
+    new_terms = []
     for split, t in load_terms().items():
         if t["term"] in loaded:
             print(f"{split:<11} {t['term']}: already loaded")
@@ -38,7 +39,9 @@ def setup_terms(conninfo: str | None = None) -> None:
         print(f"{split:<11} {t['term']}: load {r['status']} ({r['report']})")
         if r["status"] != "succeeded":
             raise SystemExit(1)
-    with psycopg.connect(conninfo or settings.conninfo()) as conn:
-        df = build(conn)
-        conn.commit()
-    print(f"features rebuilt: {len(df):,} rows across {df['term'].nunique()} terms")
+        new_terms.append(t["term"])
+    if new_terms:  # only the new terms: a full rebuild of every term takes minutes
+        with psycopg.connect(conninfo or settings.conninfo()) as conn:
+            df = build(conn, new_terms)
+            conn.commit()
+        print(f"features built: {len(df):,} rows for {new_terms}")

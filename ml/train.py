@@ -31,6 +31,7 @@ from ml.train_classifier import HIGH_SHARE, MEDIUM_SHARE, calibrate, calibrate_b
 from ml.train_regressor import QUANTILES, train_regressor
 
 ARTIFACTS = ROOT / "ml" / "artifacts"
+MODEL_SPLITS = ("train", "validation", "test", "robustness")  # other terms (e.g. bias_proof) are monitoring-only
 REPORT = ROOT / "docs" / "model_evaluation.md"
 FIG_DIR = ROOT / "docs" / "model_evaluation"
 
@@ -48,7 +49,7 @@ def main(argv=None) -> None:
     ap.add_argument("--version", default=f"v{datetime.now():%Y%m%d-%H%M}")
     a = ap.parse_args(argv)
     t0 = time.time()
-    terms = {split: cfg["term"] for split, cfg in load_terms().items()}
+    terms = {split: cfg["term"] for split, cfg in load_terms().items() if split in MODEL_SPLITS}
 
     with psycopg.connect(settings.conninfo()) as conn:
         data = {split: load_dataset(conn, [term]) for split, term in terms.items()}

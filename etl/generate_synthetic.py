@@ -8,6 +8,7 @@ outcome are drawn. The hidden causes are written to `synthetic_truth.csv` as an 
 Usage:
     python -m etl.generate_synthetic --seed 42
     python -m etl.generate_synthetic --seed 7 --term 2027-T1 --bias on --archetype-mix shock=0.10
+    python -m etl.generate_synthetic --seed 55 --term 2032-T1 --interventions on --topics on   # Phase 10
 
 See docs/synthetic_data.md for the model.
 """
@@ -18,7 +19,7 @@ import argparse
 import hashlib
 import json
 import math
-from dataclasses import asdict, dataclass, field
+from dataclasses import asdict, dataclass, field, replace
 from datetime import date
 from pathlib import Path
 
@@ -94,6 +95,39 @@ DAY_WEIGHTS = [0.18, 0.17, 0.17, 0.16, 0.12, 0.08, 0.12]  # LMS activity by week
 # over-flags them. Used by the Phase 9 proof test.
 COMMUTER_ATTENDANCE_PENALTY = 0.7
 
+# --- Phase 10 (both off by default, so existing seeds give byte-identical data) ------------------------------------
+# Teachers review their classes in these weeks and act on the students who look most in need. The choice depends
+# on what a teacher could see (marks, engagement), so who gets help is confounded with who needs it.
+REVIEW_WEEKS = [5, 7, 9]
+REVIEW_SHARE = 0.06            # share of still-untreated enrolments acted on in each review week
+ACTIONS = ["tutoring", "deadline_planning", "personal_checkin", "wellbeing_checkin"]  # playbook ids
+P_MATCHED_ACTION = 0.75        # chance a teacher picks the action that fits the hidden cause; else a random one
+RAMP_WEEKS = 2                 # an action works fully this many weeks after it happens
+# Planted effects (on the latent state, from the week after the action; scaled by Params.intervention_effect)
+EFFECT = {"tutoring_skill": (0.55, 0.15),         # skill gain (content-struggle students, other students)
+          "deadline_drift_cut": 0.70,             # share of time-management drift removed (time-mgmt students)
+          "deadline_organisation": 0.60,          # organisation gain for any student
+          "checkin_engagement": (0.50, 0.30),     # engagement gain (gradual disengagers, other students)
+          "wellbeing_engagement": (0.80, 0.15)}   # engagement gain (while a shock is active, otherwise)
+N_TOPICS, TOPIC_SD = 5, 0.45   # quizzes cycle through 5 topics per subject; students differ by topic
+SUBJECT_TOPICS = {
+    "MATH101": ["Limits", "Differentiation", "Applications of derivatives", "Integration", "Sequences and series"],
+    "PHYS101": ["Kinematics", "Forces and Newton's laws", "Energy and work", "Momentum and collisions", "Oscillations"],
+    "CHEM101": ["Atomic structure", "Chemical bonding", "Stoichiometry", "Thermochemistry", "Equilibrium"],
+    "CS101": ["Variables and control flow", "Functions", "Arrays and strings", "Recursion", "Debugging and testing"],
+    "CS102": ["Linked lists", "Stacks and queues", "Trees", "Hash tables", "Sorting and complexity"],
+    "CS103": ["Relational modelling", "SQL queries", "Normalisation", "Transactions", "Indexing"],
+    "BUS101": ["The accounting equation", "Double-entry bookkeeping", "Financial statements", "Depreciation",
+               "Ratio analysis"],
+    "BUS102": ["Demand and supply", "Elasticity", "Costs and production", "Market structures", "Market failure"],
+    "BUS103": ["Market segmentation", "Consumer behaviour", "Branding", "Pricing", "Promotion strategy"],
+    "HUM101": ["Thesis statements", "Structuring arguments", "Using evidence", "Citation and referencing",
+               "Editing and style"],
+    "HUM102": ["The industrial revolution", "Nationalism", "The First World War", "The interwar period",
+               "Decolonisation"],
+    "HUM103": ["Research methods", "Memory", "Learning and behaviour", "Human development", "Social psychology"],
+}
+
 FIRST_NAMES = ["Aarav", "Priya", "Rohan", "Ananya", "Vikram", "Meera", "Arjun", "Kavya", "Sameer",
                "Neha", "David", "Sarah", "Omar", "Fatima", "Lucas", "Emma", "Kenji", "Aisha"]
 LAST_NAMES = ["Sharma", "Patel", "Iyer", "Deshmukh", "Kulkarni", "Reddy", "Nair", "Joshi",
@@ -111,6 +145,11 @@ class Params:
     noise: float = 1.0  # multiplier on observation noise
     term: str = "2026-T1"
     start_date: date = date(2026, 9, 7)  # a Monday
+    interventions: bool = False       # teachers act on students who look in need, with planted effects
+    intervention_effect: float = 1.0  # 0 = the same actions with no effect: the exact counterfactual world
+    topics: bool = False              # tag quizzes with topics and give students topic strengths
+    obs_replicate: int = 0            # interventions mode: which observation-noise stream (same students)
+    truth_replicates: int = 10        # replicate worlds averaged to get the expected true effects
 
     def run_id(self) -> str:
         rid = f"{self.term}_seed{self.seed}_bias-{'on' if self.bias else 'off'}"
@@ -263,6 +302,45 @@ def generate(p: Params) -> dict[str, pd.DataFrame]:
              - hard[ej] - content_drift - 0.05 * tm)
     active = active_s[s]
 
+    # --- optional: teacher actions with planted effects (separate random stream: default output unchanged) ----
+    org_boost = np.zeros((E, W))
+    treated_week, action_idx = np.zeros(E, dtype=int), np.full(E, -1)
+    if p.interventions:
+        rng_i = np.random.default_rng([p.seed, 2])
+        struggle_e, time_e = struggle[:, None], (arch[s] == A["time"])[:, None]
+        for r in REVIEW_WEEKS:
+            wi = r - 1
+            eligible = (treated_week == 0) & active[:, wi]
+            # what a teacher can see: weak marks (skill proxy) and low engagement, plus judgement noise
+            need = np.where(eligible, -skill[:, wi] - 0.5 * eng_e[:, wi] + rng_i.normal(0, 0.5, E), -np.inf)
+            matched = np.select([(shock_week[s] <= r) & (shock_sev[s] > 0), tm[:, wi] >= 1.0, struggle,
+                                 (arch[s] == A["disengage"]) & (since_e[:, wi] >= 1)], [3, 1, 0, 2], default=-1)
+            guess, careful = rng_i.integers(0, len(ACTIONS), E), rng_i.random(E) < P_MATCHED_ACTION
+            pick = np.argsort(-need)[: int(REVIEW_SHARE * eligible.sum())]
+            treated_week[pick] = r
+            action_idx[pick] = np.where((matched >= 0) & careful, matched, guess)[pick]
+        ramp = np.clip((tt[None, :] - treated_week[:, None]) / RAMP_WEEKS, 0, 1) * (treated_week > 0)[:, None]
+        ramp = ramp * p.intervention_effect
+        is_a = [(action_idx == k)[:, None] for k in range(len(ACTIONS))]
+        shock_now = (tt[None, :] >= shock_week[s][:, None]) & (shock_sev[s] > 0)[:, None]
+        d_skill = ramp * is_a[0] * np.where(struggle_e, *EFFECT["tutoring_skill"])
+        d_eng = (ramp * is_a[2] * np.where((arch[s] == A["disengage"])[:, None], *EFFECT["checkin_engagement"])
+                 + ramp * is_a[3] * np.where(shock_now, *EFFECT["wellbeing_engagement"]))
+        org_boost = ramp * is_a[1] * EFFECT["deadline_organisation"]
+        tm_new = tm * (1 - ramp * is_a[1] * time_e * EFFECT["deadline_drift_cut"])
+        skill = skill + d_skill + 0.3 * d_eng + 0.05 * (tm - tm_new)
+        eng_e, tm = eng_e + d_eng, tm_new
+
+    # --- optional: quiz topics and student strengths by topic -------------------------------------------------
+    topic_aff = np.zeros((E, N_TOPICS))
+    if p.topics:
+        topic_aff = np.random.default_rng([p.seed, 3]).normal(0, TOPIC_SD, (E, N_TOPICS))
+
+    if p.interventions:
+        # Observation noise gets its own stream so replicate worlds share students and actions but not noise
+        # (a sampler such as negative_binomial consumes a parameter-dependent number of draws).
+        rng = np.random.default_rng([p.seed, 4, p.obs_replicate])
+
     # --- indicator 1: attendance (2 classes per week) ---------------------
     slot_idx = np.array([sec[2] for sec in sections])                 # S x 2
     slot_eff = np.array([[SLOTS[k][2] for k in row] for row in slot_idx])
@@ -291,7 +369,9 @@ def generate(p: Params) -> dict[str, pd.DataFrame]:
     # --- indicator 2: assessments ---------------------------------------------
     Q = np.array(QUIZ_WEEKS) - 1
     q_take = (rng.random((E, len(Q))) < sigmoid(2.5 + 1.5 * eng_e[:, Q])) & active[:, Q]
-    q_pct = sigmoid(0.55 + 0.9 * skill[:, Q] + rng.normal(0, 0.45 * p.noise, (E, len(Q))))
+    quiz_topic = np.arange(len(Q)) % N_TOPICS
+    q_skill = skill[:, Q] + topic_aff[:, quiz_topic] if p.topics else skill[:, Q]
+    q_pct = sigmoid(0.55 + 0.9 * q_skill + rng.normal(0, 0.45 * p.noise, (E, len(Q))))
     q_score = np.round(q_pct * QUIZ_MAX * 2) / 2
 
     X = np.array([MIDTERM_WEEK, FINAL_WEEK]) - 1
@@ -315,7 +395,7 @@ def generate(p: Params) -> dict[str, pd.DataFrame]:
     # --- indicator 3: assignments and submissions -------------------------
     AW = np.array(ASSIGNMENT_WEEKS) - 1
     shape = (E, len(AW))
-    o, ee, tmw, skw = org[s][:, None], eng_e[:, AW], tm[:, AW], skill[:, AW]
+    o, ee, tmw, skw = org[s][:, None] + org_boost[:, AW], eng_e[:, AW], tm[:, AW], skill[:, AW]
     missing = rng.random(shape) < sigmoid(-3.0 - 0.8 * o - 0.9 * ee + 0.15 * tmw)
     late = ~missing & (rng.random(shape) < sigmoid(-1.6 - 1.2 * o - 0.4 * ee + 0.35 * tmw))
     days_late = np.where(
@@ -371,7 +451,30 @@ def generate(p: Params) -> dict[str, pd.DataFrame]:
     cause[background[s]] = "shock"
     onset_e = np.where(cause == "none", np.nan, onset[s])
 
+    extra: dict[str, pd.DataFrame] = {}
+    if p.interventions:
+        t_idx = np.where(treated_week > 0)[0]
+        start = pd.Timestamp(p.start_date)
+        extra["interventions"] = pd.DataFrame({
+            "student_id": enrol_keys["student_id"].to_numpy()[t_idx],
+            "section_id": enrol_keys["section_id"].to_numpy()[t_idx],
+            "week": treated_week[t_idx], "action": np.array(ACTIONS)[action_idx[t_idx]],
+            "action_date": (start + pd.to_timedelta(7 * (treated_week[t_idx] - 1) + 3, "D")).strftime("%Y-%m-%d"),
+            "teacher_id": [section_teacher[esec[e]] for e in t_idx]})
+    if p.topics:
+        topic_names = {j: SUBJECT_TOPICS[SUBJECTS[j][0]] for j in range(n_subj)}
+        extra["assessment_topics"] = pd.DataFrame(
+            [(SUBJECTS[j][0], f"Q{q + 1:02d}", topic_names[j][q % N_TOPICS]) for j in range(n_subj)
+             for q in range(len(QUIZ_WEEKS))], columns=["subject_id", "assessment_id", "topic"])
+        e_rep = np.repeat(np.arange(E), N_TOPICS)
+        extra["topic_truth"] = pd.DataFrame({
+            "student_id": enrol_keys["student_id"].to_numpy()[e_rep],
+            "section_id": enrol_keys["section_id"].to_numpy()[e_rep],
+            "topic": [topic_names[ej[e]][k] for e in range(E) for k in range(N_TOPICS)],
+            "topic_aff": topic_aff.ravel().round(3)})
+
     return {
+        **extra,
         "teachers": pd.DataFrame(teachers, columns=["teacher_id", "name", "role"]),
         "students": pd.DataFrame({"student_id": sid, "cohort": (term_year - year + 1).astype(str),
                                   "programme": [PROGRAMMES[DEPARTMENTS[h]] for h in home], "year": year}),
@@ -466,8 +569,32 @@ def inject_mess(frames: dict[str, pd.DataFrame], seed: int) -> dict:
     return log
 
 
+def intervention_truth(p: Params, tables: dict[str, pd.DataFrame]) -> pd.DataFrame:
+    """Expected effect of each logged action: mean over replicate noise realisations of the world with the action
+    minus the world without it. Students, actions and timing are identical across replicates; only the
+    observation noise differs, so the result is the true average effect without sampling noise from one draw."""
+    key = ["student_id", "section_id"]
+    reps = range(p.truth_replicates)
+    mark = {w: [] for w in ("on", "off")}
+    risk = {w: [] for w in ("on", "off")}
+    for r in reps:
+        for world, effect in (("on", p.intervention_effect), ("off", 0.0)):
+            out = generate(replace(p, obs_replicate=r, intervention_effect=effect))["outcomes"].set_index(key)
+            mark[world].append(out["final_mark"])
+            risk[world].append(out["result"].isin(["Fail", "Withdrawn"]).astype(float))
+    d_mark = pd.concat(mark["on"], axis=1).mean(axis=1) - pd.concat(mark["off"], axis=1).mean(axis=1)
+    d_risk = pd.concat(risk["on"], axis=1).mean(axis=1) - pd.concat(risk["off"], axis=1).mean(axis=1)
+    iv = tables["interventions"].set_index(key)
+    cause = tables["synthetic_truth"].set_index(key)["primary_cause"]
+    return iv[["action", "week"]].assign(
+        hidden_cause=cause.reindex(iv.index), true_effect_mark=d_mark.reindex(iv.index),
+        true_effect_atrisk=d_risk.reindex(iv.index)).reset_index()
+
+
 def write_run(p: Params, out_dir: Path) -> tuple[Path, dict[str, pd.DataFrame]]:
     tables = generate(p)
+    if p.interventions and p.intervention_effect != 0:
+        tables["intervention_truth"] = intervention_truth(p, tables)
     frames = to_csv_frames(tables)
     mess_log = inject_mess(frames, p.seed) if p.mess else {}
     run_dir = out_dir / p.run_id()
@@ -504,6 +631,12 @@ def main(argv=None) -> None:
     ap.add_argument("--noise", type=float, default=1.0)
     ap.add_argument("--term", default="2026-T1")
     ap.add_argument("--start-date", type=date.fromisoformat, default=date(2026, 9, 7))
+    ap.add_argument("--interventions", choices=["off", "on"], default="off",
+                    help="teachers act on students who look in need, with planted effects (writes interventions.csv "
+                         "and the exact effects in intervention_truth.csv)")
+    ap.add_argument("--intervention-effect", type=float, default=1.0, help="scale of the planted effects (0 = none)")
+    ap.add_argument("--topics", choices=["off", "on"], default="off",
+                    help="tag quizzes with topics and give students topic strengths")
     ap.add_argument("--out", type=Path, default=ROOT / "data" / "synthetic")
     a = ap.parse_args(argv)
     if a.start_date.weekday() != 0:
@@ -511,7 +644,8 @@ def main(argv=None) -> None:
 
     p = Params(students=a.students, seed=a.seed, bias=a.bias == "on", archetype_mix=a.archetype_mix,
                shock_rate=a.shock_rate, mess=a.mess == "on", noise=a.noise, term=a.term,
-               start_date=a.start_date)
+               start_date=a.start_date, interventions=a.interventions == "on",
+               intervention_effect=a.intervention_effect, topics=a.topics == "on")
     run_dir, tables = write_run(p, a.out)
 
     from etl.realism import check, compute_metrics  # local import keeps sklearn off the import path

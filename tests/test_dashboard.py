@@ -88,7 +88,7 @@ def test_student_detail_shows_priority_and_stored_reasons(dash):
     shown = [m.value[2:] for m in at.markdown if m.value.startswith("- ")]
     assert shown == reasons
     assert any("High priority" in m.value for m in at.markdown)
-    assert len(at.get("plotly_chart")) == 1
+    assert len(at.get("plotly_chart")) == 2          # risk trajectory + week-by-week
 
 
 def test_student_outside_teachers_sections_is_not_shown(dash):
@@ -169,3 +169,28 @@ def test_suggestions_feedback_and_actions_round_trip(dash):
     with psycopg.connect(conninfo) as conn:
         assert conn.execute("SELECT verdict FROM ml.feedback WHERE student_key = %s AND NOT simulated"
                             " ORDER BY feedback_id DESC LIMIT 1", [key]).fetchone() == ("already_aware",)
+
+
+def test_bias_monitoring_and_access_log_pages_are_admin_only_and_render(dash):
+    from ml import fairness as fa
+
+    users, conninfo = dash
+    with psycopg.connect(conninfo) as conn:
+        fa.write_run(conn, fa.monitor(conn, TERM, "api-test", boot=40))
+        conn.commit()
+    for page in ("pages/5_Bias_Monitoring.py", "pages/6_Access_Log.py"):
+        teacher = run(page, users["teacher"])
+        assert [i.value for i in teacher.info] == ["This page is for administrators."]
+        assert not teacher.dataframe and not teacher.get("plotly_chart")    # nothing leaks to non-admins
+
+    bias = run("pages/5_Bias_Monitoring.py", users["admin"])
+    assert any(TERM in o for s in bias.selectbox for o in s.options)
+    assert [r.label for r in bias.radio][0] == "Attribute" and "Commuter" in bias.radio[0].options
+    assert bias.dataframe and len(bias.get("plotly_chart")) >= 3          # group chart, gap chart, proxy chart
+    assert any("never model inputs" in c.value for c in bias.caption)
+    assert not {"Student", "student_key"} & set(bias.dataframe[0].value.columns)   # aggregates only
+    run("Home.py", users["teacher"])                                # a student-level read to audit
+    log = run("pages/6_Access_Log.py", users["admin"])
+    reads = next(m for m in log.metric if m.label == "Reads")
+    assert int(reads.value.replace(",", "")) > 0 and len(log.dataframe) == 2
+    assert {"User", "Reads"} <= set(log.dataframe[0].value.columns)

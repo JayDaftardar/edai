@@ -80,6 +80,22 @@ skill(i,s,t) = ability + affinity + 0.3·eng_e − difficulty(s) − hard_week_b
 
 **Outcome.** The final mark is 10% quizzes + 30% assignments + 20% midterm + 40% final exam. Missed work counts as 0. Distinction ≥ 70, Pass ≥ 40, otherwise Fail. A student is **Withdrawn** (in every subject) if weekly engagement stays below −1.5 for 3 consecutive weeks, with the third week no later than week 14. Their records stop after the withdrawal week and they get no final mark.
 
+## Interventions and topics (`--interventions on`, `--topics on`)
+
+Both are off by default, and with them off the output is byte-identical to earlier runs (they draw from separate
+random streams). Used for the enhancements ([enhancements.md](enhancements.md)).
+
+- **`--interventions on`:** in weeks 5, 7 and 9, teachers act on the 6% of still-untreated enrolments who look most in
+  need (a noisy mix of weak marks and low engagement), choosing one of four playbook actions (75% of the time the one
+  that fits the hidden cause). Each action then changes the student's latent state from the following week:
+  tutoring raises skill (a lot for content-struggle students), deadline planning cuts time-management drift and
+  raises organisation, a personal check-in raises engagement, a wellbeing check-in restores engagement during a
+  shock. Writes `interventions.csv` (what teachers logged) and `intervention_truth.csv` (the exact expected effect
+  of each action on final mark and on the chance of Fail or Withdraw, averaged over `truth_replicates` = 10 noise
+  realisations of the world with and without the action). `--intervention-effect 0` plants no effect.
+- **`--topics on`:** each subject has 5 topics, quizzes cycle through them (`assessment_topics.csv`), and students
+  have hidden strengths per topic (`topic_truth.csv`) that shift their quiz marks.
+
 ## Bias flag
 
 Demographics (gender, age band, disability, deprivation band, commuter) are drawn independently of every trait. With `--bias on`, commuters get a −0.7 attendance-logit penalty. Their ability, scores and outcomes are unchanged (a test asserts identical outcomes), so any model that leans on attendance will over-flag commuters. Phase 9 must detect this.

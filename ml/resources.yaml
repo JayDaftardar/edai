@@ -1,0 +1,615 @@
+# Learning resources by subject and topic (synthetic catalogue for the demo).
+# Replace with your institution's real materials; any topic without an entry falls back to a generic suggestion.
+# Used by `GET /students/{key}/study-suggestions`. Each entry: kind (practice / video / reading / support), title, note.
+MATH101:
+  Limits:
+  - kind: practice
+    title: 'Limits: practice question set'
+    note: 10 graded questions with worked answers
+  - kind: video
+    title: 'Limits: worked examples'
+    note: 15-minute walkthrough
+  - kind: support
+    title: 'Calculus I office hours: Limits'
+    note: bring the questions you got wrong
+  Differentiation:
+  - kind: practice
+    title: 'Differentiation: practice question set'
+    note: 10 graded questions with worked answers
+  - kind: video
+    title: 'Differentiation: worked examples'
+    note: 15-minute walkthrough
+  - kind: support
+    title: 'Calculus I office hours: Differentiation'
+    note: bring the questions you got wrong
+  Applications of derivatives:
+  - kind: practice
+    title: 'Applications of derivatives: practice question set'
+    note: 10 graded questions with worked answers
+  - kind: video
+    title: 'Applications of derivatives: worked examples'
+    note: 15-minute walkthrough
+  - kind: support
+    title: 'Calculus I office hours: Applications of derivatives'
+    note: bring the questions you got wrong
+  Integration:
+  - kind: practice
+    title: 'Integration: practice question set'
+    note: 10 graded questions with worked answers
+  - kind: video
+    title: 'Integration: worked examples'
+    note: 15-minute walkthrough
+  - kind: support
+    title: 'Calculus I office hours: Integration'
+    note: bring the questions you got wrong
+  Sequences and series:
+  - kind: practice
+    title: 'Sequences and series: practice question set'
+    note: 10 graded questions with worked answers
+  - kind: video
+    title: 'Sequences and series: worked examples'
+    note: 15-minute walkthrough
+  - kind: support
+    title: 'Calculus I office hours: Sequences and series'
+    note: bring the questions you got wrong
+PHYS101:
+  Kinematics:
+  - kind: practice
+    title: 'Kinematics: practice question set'
+    note: 10 graded questions with worked answers
+  - kind: video
+    title: 'Kinematics: worked examples'
+    note: 15-minute walkthrough
+  - kind: support
+    title: 'Physics I office hours: Kinematics'
+    note: bring the questions you got wrong
+  Forces and Newton's laws:
+  - kind: practice
+    title: 'Forces and Newton''s laws: practice question set'
+    note: 10 graded questions with worked answers
+  - kind: video
+    title: 'Forces and Newton''s laws: worked examples'
+    note: 15-minute walkthrough
+  - kind: support
+    title: 'Physics I office hours: Forces and Newton''s laws'
+    note: bring the questions you got wrong
+  Energy and work:
+  - kind: practice
+    title: 'Energy and work: practice question set'
+    note: 10 graded questions with worked answers
+  - kind: video
+    title: 'Energy and work: worked examples'
+    note: 15-minute walkthrough
+  - kind: support
+    title: 'Physics I office hours: Energy and work'
+    note: bring the questions you got wrong
+  Momentum and collisions:
+  - kind: practice
+    title: 'Momentum and collisions: practice question set'
+    note: 10 graded questions with worked answers
+  - kind: video
+    title: 'Momentum and collisions: worked examples'
+    note: 15-minute walkthrough
+  - kind: support
+    title: 'Physics I office hours: Momentum and collisions'
+    note: bring the questions you got wrong
+  Oscillations:
+  - kind: practice
+    title: 'Oscillations: practice question set'
+    note: 10 graded questions with worked answers
+  - kind: video
+    title: 'Oscillations: worked examples'
+    note: 15-minute walkthrough
+  - kind: support
+    title: 'Physics I office hours: Oscillations'
+    note: bring the questions you got wrong
+CHEM101:
+  Atomic structure:
+  - kind: practice
+    title: 'Atomic structure: practice question set'
+    note: 10 graded questions with worked answers
+  - kind: video
+    title: 'Atomic structure: worked examples'
+    note: 15-minute walkthrough
+  - kind: support
+    title: 'General Chemistry office hours: Atomic structure'
+    note: bring the questions you got wrong
+  Chemical bonding:
+  - kind: practice
+    title: 'Chemical bonding: practice question set'
+    note: 10 graded questions with worked answers
+  - kind: video
+    title: 'Chemical bonding: worked examples'
+    note: 15-minute walkthrough
+  - kind: support
+    title: 'General Chemistry office hours: Chemical bonding'
+    note: bring the questions you got wrong
+  Stoichiometry:
+  - kind: practice
+    title: 'Stoichiometry: practice question set'
+    note: 10 graded questions with worked answers
+  - kind: video
+    title: 'Stoichiometry: worked examples'
+    note: 15-minute walkthrough
+  - kind: support
+    title: 'General Chemistry office hours: Stoichiometry'
+    note: bring the questions you got wrong
+  Thermochemistry:
+  - kind: practice
+    title: 'Thermochemistry: practice question set'
+    note: 10 graded questions with worked answers
+  - kind: video
+    title: 'Thermochemistry: worked examples'
+    note: 15-minute walkthrough
+  - kind: support
+    title: 'General Chemistry office hours: Thermochemistry'
+    note: bring the questions you got wrong
+  Equilibrium:
+  - kind: practice
+    title: 'Equilibrium: practice question set'
+    note: 10 graded questions with worked answers
+  - kind: video
+    title: 'Equilibrium: worked examples'
+    note: 15-minute walkthrough
+  - kind: support
+    title: 'General Chemistry office hours: Equilibrium'
+    note: bring the questions you got wrong
+CS101:
+  Variables and control flow:
+  - kind: practice
+    title: 'Variables and control flow: practice question set'
+    note: 10 graded questions with worked answers
+  - kind: video
+    title: 'Variables and control flow: worked examples'
+    note: 15-minute walkthrough
+  - kind: support
+    title: 'Programming Fundamentals office hours: Variables and control flow'
+    note: bring the questions you got wrong
+  Functions:
+  - kind: practice
+    title: 'Functions: practice question set'
+    note: 10 graded questions with worked answers
+  - kind: video
+    title: 'Functions: worked examples'
+    note: 15-minute walkthrough
+  - kind: support
+    title: 'Programming Fundamentals office hours: Functions'
+    note: bring the questions you got wrong
+  Arrays and strings:
+  - kind: practice
+    title: 'Arrays and strings: practice question set'
+    note: 10 graded questions with worked answers
+  - kind: video
+    title: 'Arrays and strings: worked examples'
+    note: 15-minute walkthrough
+  - kind: support
+    title: 'Programming Fundamentals office hours: Arrays and strings'
+    note: bring the questions you got wrong
+  Recursion:
+  - kind: practice
+    title: 'Recursion: practice question set'
+    note: 10 graded questions with worked answers
+  - kind: video
+    title: 'Recursion: worked examples'
+    note: 15-minute walkthrough
+  - kind: support
+    title: 'Programming Fundamentals office hours: Recursion'
+    note: bring the questions you got wrong
+  Debugging and testing:
+  - kind: practice
+    title: 'Debugging and testing: practice question set'
+    note: 10 graded questions with worked answers
+  - kind: video
+    title: 'Debugging and testing: worked examples'
+    note: 15-minute walkthrough
+  - kind: support
+    title: 'Programming Fundamentals office hours: Debugging and testing'
+    note: bring the questions you got wrong
+CS102:
+  Linked lists:
+  - kind: practice
+    title: 'Linked lists: practice question set'
+    note: 10 graded questions with worked answers
+  - kind: video
+    title: 'Linked lists: worked examples'
+    note: 15-minute walkthrough
+  - kind: support
+    title: 'Data Structures office hours: Linked lists'
+    note: bring the questions you got wrong
+  Stacks and queues:
+  - kind: practice
+    title: 'Stacks and queues: practice question set'
+    note: 10 graded questions with worked answers
+  - kind: video
+    title: 'Stacks and queues: worked examples'
+    note: 15-minute walkthrough
+  - kind: support
+    title: 'Data Structures office hours: Stacks and queues'
+    note: bring the questions you got wrong
+  Trees:
+  - kind: practice
+    title: 'Trees: practice question set'
+    note: 10 graded questions with worked answers
+  - kind: video
+    title: 'Trees: worked examples'
+    note: 15-minute walkthrough
+  - kind: support
+    title: 'Data Structures office hours: Trees'
+    note: bring the questions you got wrong
+  Hash tables:
+  - kind: practice
+    title: 'Hash tables: practice question set'
+    note: 10 graded questions with worked answers
+  - kind: video
+    title: 'Hash tables: worked examples'
+    note: 15-minute walkthrough
+  - kind: support
+    title: 'Data Structures office hours: Hash tables'
+    note: bring the questions you got wrong
+  Sorting and complexity:
+  - kind: practice
+    title: 'Sorting and complexity: practice question set'
+    note: 10 graded questions with worked answers
+  - kind: video
+    title: 'Sorting and complexity: worked examples'
+    note: 15-minute walkthrough
+  - kind: support
+    title: 'Data Structures office hours: Sorting and complexity'
+    note: bring the questions you got wrong
+CS103:
+  Relational modelling:
+  - kind: practice
+    title: 'Relational modelling: practice question set'
+    note: 10 graded questions with worked answers
+  - kind: video
+    title: 'Relational modelling: worked examples'
+    note: 15-minute walkthrough
+  - kind: support
+    title: 'Databases office hours: Relational modelling'
+    note: bring the questions you got wrong
+  SQL queries:
+  - kind: practice
+    title: 'SQL queries: practice question set'
+    note: 10 graded questions with worked answers
+  - kind: video
+    title: 'SQL queries: worked examples'
+    note: 15-minute walkthrough
+  - kind: support
+    title: 'Databases office hours: SQL queries'
+    note: bring the questions you got wrong
+  Normalisation:
+  - kind: practice
+    title: 'Normalisation: practice question set'
+    note: 10 graded questions with worked answers
+  - kind: video
+    title: 'Normalisation: worked examples'
+    note: 15-minute walkthrough
+  - kind: support
+    title: 'Databases office hours: Normalisation'
+    note: bring the questions you got wrong
+  Transactions:
+  - kind: practice
+    title: 'Transactions: practice question set'
+    note: 10 graded questions with worked answers
+  - kind: video
+    title: 'Transactions: worked examples'
+    note: 15-minute walkthrough
+  - kind: support
+    title: 'Databases office hours: Transactions'
+    note: bring the questions you got wrong
+  Indexing:
+  - kind: practice
+    title: 'Indexing: practice question set'
+    note: 10 graded questions with worked answers
+  - kind: video
+    title: 'Indexing: worked examples'
+    note: 15-minute walkthrough
+  - kind: support
+    title: 'Databases office hours: Indexing'
+    note: bring the questions you got wrong
+BUS101:
+  The accounting equation:
+  - kind: practice
+    title: 'The accounting equation: practice question set'
+    note: 10 graded questions with worked answers
+  - kind: video
+    title: 'The accounting equation: worked examples'
+    note: 15-minute walkthrough
+  - kind: support
+    title: 'Financial Accounting office hours: The accounting equation'
+    note: bring the questions you got wrong
+  Double-entry bookkeeping:
+  - kind: practice
+    title: 'Double-entry bookkeeping: practice question set'
+    note: 10 graded questions with worked answers
+  - kind: video
+    title: 'Double-entry bookkeeping: worked examples'
+    note: 15-minute walkthrough
+  - kind: support
+    title: 'Financial Accounting office hours: Double-entry bookkeeping'
+    note: bring the questions you got wrong
+  Financial statements:
+  - kind: practice
+    title: 'Financial statements: practice question set'
+    note: 10 graded questions with worked answers
+  - kind: video
+    title: 'Financial statements: worked examples'
+    note: 15-minute walkthrough
+  - kind: support
+    title: 'Financial Accounting office hours: Financial statements'
+    note: bring the questions you got wrong
+  Depreciation:
+  - kind: practice
+    title: 'Depreciation: practice question set'
+    note: 10 graded questions with worked answers
+  - kind: video
+    title: 'Depreciation: worked examples'
+    note: 15-minute walkthrough
+  - kind: support
+    title: 'Financial Accounting office hours: Depreciation'
+    note: bring the questions you got wrong
+  Ratio analysis:
+  - kind: practice
+    title: 'Ratio analysis: practice question set'
+    note: 10 graded questions with worked answers
+  - kind: video
+    title: 'Ratio analysis: worked examples'
+    note: 15-minute walkthrough
+  - kind: support
+    title: 'Financial Accounting office hours: Ratio analysis'
+    note: bring the questions you got wrong
+BUS102:
+  Demand and supply:
+  - kind: practice
+    title: 'Demand and supply: practice question set'
+    note: 10 graded questions with worked answers
+  - kind: video
+    title: 'Demand and supply: worked examples'
+    note: 15-minute walkthrough
+  - kind: support
+    title: 'Microeconomics office hours: Demand and supply'
+    note: bring the questions you got wrong
+  Elasticity:
+  - kind: practice
+    title: 'Elasticity: practice question set'
+    note: 10 graded questions with worked answers
+  - kind: video
+    title: 'Elasticity: worked examples'
+    note: 15-minute walkthrough
+  - kind: support
+    title: 'Microeconomics office hours: Elasticity'
+    note: bring the questions you got wrong
+  Costs and production:
+  - kind: practice
+    title: 'Costs and production: practice question set'
+    note: 10 graded questions with worked answers
+  - kind: video
+    title: 'Costs and production: worked examples'
+    note: 15-minute walkthrough
+  - kind: support
+    title: 'Microeconomics office hours: Costs and production'
+    note: bring the questions you got wrong
+  Market structures:
+  - kind: practice
+    title: 'Market structures: practice question set'
+    note: 10 graded questions with worked answers
+  - kind: video
+    title: 'Market structures: worked examples'
+    note: 15-minute walkthrough
+  - kind: support
+    title: 'Microeconomics office hours: Market structures'
+    note: bring the questions you got wrong
+  Market failure:
+  - kind: practice
+    title: 'Market failure: practice question set'
+    note: 10 graded questions with worked answers
+  - kind: video
+    title: 'Market failure: worked examples'
+    note: 15-minute walkthrough
+  - kind: support
+    title: 'Microeconomics office hours: Market failure'
+    note: bring the questions you got wrong
+BUS103:
+  Market segmentation:
+  - kind: practice
+    title: 'Market segmentation: practice question set'
+    note: 10 graded questions with worked answers
+  - kind: video
+    title: 'Market segmentation: worked examples'
+    note: 15-minute walkthrough
+  - kind: support
+    title: 'Marketing Principles office hours: Market segmentation'
+    note: bring the questions you got wrong
+  Consumer behaviour:
+  - kind: practice
+    title: 'Consumer behaviour: practice question set'
+    note: 10 graded questions with worked answers
+  - kind: video
+    title: 'Consumer behaviour: worked examples'
+    note: 15-minute walkthrough
+  - kind: support
+    title: 'Marketing Principles office hours: Consumer behaviour'
+    note: bring the questions you got wrong
+  Branding:
+  - kind: practice
+    title: 'Branding: practice question set'
+    note: 10 graded questions with worked answers
+  - kind: video
+    title: 'Branding: worked examples'
+    note: 15-minute walkthrough
+  - kind: support
+    title: 'Marketing Principles office hours: Branding'
+    note: bring the questions you got wrong
+  Pricing:
+  - kind: practice
+    title: 'Pricing: practice question set'
+    note: 10 graded questions with worked answers
+  - kind: video
+    title: 'Pricing: worked examples'
+    note: 15-minute walkthrough
+  - kind: support
+    title: 'Marketing Principles office hours: Pricing'
+    note: bring the questions you got wrong
+  Promotion strategy:
+  - kind: practice
+    title: 'Promotion strategy: practice question set'
+    note: 10 graded questions with worked answers
+  - kind: video
+    title: 'Promotion strategy: worked examples'
+    note: 15-minute walkthrough
+  - kind: support
+    title: 'Marketing Principles office hours: Promotion strategy'
+    note: bring the questions you got wrong
+HUM101:
+  Thesis statements:
+  - kind: practice
+    title: 'Thesis statements: practice question set'
+    note: 10 graded questions with worked answers
+  - kind: video
+    title: 'Thesis statements: worked examples'
+    note: 15-minute walkthrough
+  - kind: support
+    title: 'Academic Writing office hours: Thesis statements'
+    note: bring the questions you got wrong
+  Structuring arguments:
+  - kind: practice
+    title: 'Structuring arguments: practice question set'
+    note: 10 graded questions with worked answers
+  - kind: video
+    title: 'Structuring arguments: worked examples'
+    note: 15-minute walkthrough
+  - kind: support
+    title: 'Academic Writing office hours: Structuring arguments'
+    note: bring the questions you got wrong
+  Using evidence:
+  - kind: practice
+    title: 'Using evidence: practice question set'
+    note: 10 graded questions with worked answers
+  - kind: video
+    title: 'Using evidence: worked examples'
+    note: 15-minute walkthrough
+  - kind: support
+    title: 'Academic Writing office hours: Using evidence'
+    note: bring the questions you got wrong
+  Citation and referencing:
+  - kind: practice
+    title: 'Citation and referencing: practice question set'
+    note: 10 graded questions with worked answers
+  - kind: video
+    title: 'Citation and referencing: worked examples'
+    note: 15-minute walkthrough
+  - kind: support
+    title: 'Academic Writing office hours: Citation and referencing'
+    note: bring the questions you got wrong
+  Editing and style:
+  - kind: practice
+    title: 'Editing and style: practice question set'
+    note: 10 graded questions with worked answers
+  - kind: video
+    title: 'Editing and style: worked examples'
+    note: 15-minute walkthrough
+  - kind: support
+    title: 'Academic Writing office hours: Editing and style'
+    note: bring the questions you got wrong
+HUM102:
+  The industrial revolution:
+  - kind: practice
+    title: 'The industrial revolution: practice question set'
+    note: 10 graded questions with worked answers
+  - kind: video
+    title: 'The industrial revolution: worked examples'
+    note: 15-minute walkthrough
+  - kind: support
+    title: 'Modern History office hours: The industrial revolution'
+    note: bring the questions you got wrong
+  Nationalism:
+  - kind: practice
+    title: 'Nationalism: practice question set'
+    note: 10 graded questions with worked answers
+  - kind: video
+    title: 'Nationalism: worked examples'
+    note: 15-minute walkthrough
+  - kind: support
+    title: 'Modern History office hours: Nationalism'
+    note: bring the questions you got wrong
+  The First World War:
+  - kind: practice
+    title: 'The First World War: practice question set'
+    note: 10 graded questions with worked answers
+  - kind: video
+    title: 'The First World War: worked examples'
+    note: 15-minute walkthrough
+  - kind: support
+    title: 'Modern History office hours: The First World War'
+    note: bring the questions you got wrong
+  The interwar period:
+  - kind: practice
+    title: 'The interwar period: practice question set'
+    note: 10 graded questions with worked answers
+  - kind: video
+    title: 'The interwar period: worked examples'
+    note: 15-minute walkthrough
+  - kind: support
+    title: 'Modern History office hours: The interwar period'
+    note: bring the questions you got wrong
+  Decolonisation:
+  - kind: practice
+    title: 'Decolonisation: practice question set'
+    note: 10 graded questions with worked answers
+  - kind: video
+    title: 'Decolonisation: worked examples'
+    note: 15-minute walkthrough
+  - kind: support
+    title: 'Modern History office hours: Decolonisation'
+    note: bring the questions you got wrong
+HUM103:
+  Research methods:
+  - kind: practice
+    title: 'Research methods: practice question set'
+    note: 10 graded questions with worked answers
+  - kind: video
+    title: 'Research methods: worked examples'
+    note: 15-minute walkthrough
+  - kind: support
+    title: 'Introduction to Psychology office hours: Research methods'
+    note: bring the questions you got wrong
+  Memory:
+  - kind: practice
+    title: 'Memory: practice question set'
+    note: 10 graded questions with worked answers
+  - kind: video
+    title: 'Memory: worked examples'
+    note: 15-minute walkthrough
+  - kind: support
+    title: 'Introduction to Psychology office hours: Memory'
+    note: bring the questions you got wrong
+  Learning and behaviour:
+  - kind: practice
+    title: 'Learning and behaviour: practice question set'
+    note: 10 graded questions with worked answers
+  - kind: video
+    title: 'Learning and behaviour: worked examples'
+    note: 15-minute walkthrough
+  - kind: support
+    title: 'Introduction to Psychology office hours: Learning and behaviour'
+    note: bring the questions you got wrong
+  Human development:
+  - kind: practice
+    title: 'Human development: practice question set'
+    note: 10 graded questions with worked answers
+  - kind: video
+    title: 'Human development: worked examples'
+    note: 15-minute walkthrough
+  - kind: support
+    title: 'Introduction to Psychology office hours: Human development'
+    note: bring the questions you got wrong
+  Social psychology:
+  - kind: practice
+    title: 'Social psychology: practice question set'
+    note: 10 graded questions with worked answers
+  - kind: video
+    title: 'Social psychology: worked examples'
+    note: 15-minute walkthrough
+  - kind: support
+    title: 'Introduction to Psychology office hours: Social psychology'
+    note: bring the questions you got wrong

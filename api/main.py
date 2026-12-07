@@ -11,7 +11,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 
 from api.db import make_pool
-from api.routers import actions, sections, students, subjects, system
+from api.routers import actions, enhancements, governance, sections, students, subjects, system
 from config import settings
 
 DESCRIPTION = """
@@ -25,7 +25,7 @@ Student Learning Risk & Intervention Intelligence: support priorities, reasons a
 
 
 def create_app(conninfo: str | None = None) -> FastAPI:
-    pool = make_pool(conninfo or settings.conninfo())
+    pool = make_pool(conninfo or settings.api_conninfo())
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
@@ -33,9 +33,10 @@ def create_app(conninfo: str | None = None) -> FastAPI:
         yield
         pool.close()
 
-    app = FastAPI(title="LearnPulse API", version="0.8.0", description=DESCRIPTION, lifespan=lifespan)
+    app = FastAPI(title="LearnPulse API", version="0.10.0", description=DESCRIPTION, lifespan=lifespan)
     app.state.pool = pool
-    for r in (system.router, sections.router, students.router, actions.router, subjects.router):
+    for r in (system.router, sections.router, students.router, actions.router, subjects.router,
+              governance.router, enhancements.router):
         app.include_router(r)
     return app
 

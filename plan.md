@@ -382,21 +382,21 @@ Brief requirement: *"Predict risk using at least four academic indicators and pr
 **Goal:** demonstrate the system is fair, private and used responsibly — and keeps checking.
 
 **Bias monitoring**
-- [ ] `ml/fairness.py` with Fairlearn `MetricFrame` by gender, age band, disability, deprivation, commuter
-- [ ] Metrics per group: flag rate, recall (miss rate), false-positive rate, calibration, mean predicted vs actual
-- [ ] Proxy audit: correlation / mutual information between each feature and protected attributes
-- [ ] Results to `ml.fairness_runs(run_id, model_version, group_attr, group, metric, value)`; run on every retrain + weekly
-- [ ] Alert thresholds (e.g. recall gap > 0.10) highlighted on admin page
-- [ ] **Proof test:** generate with `--bias on`; monitor must detect the commuter disparity; document mitigation (reweighting / threshold adjustment / dropping proxy feature) and re-measure
+- [x] `ml/fairness.py` with Fairlearn `MetricFrame` by gender, age band, disability, deprivation, commuter
+- [x] Metrics per group: flag rate, recall (miss rate), false-positive rate, calibration, mean predicted vs actual
+- [x] Proxy audit: correlation / mutual information between each feature and protected attributes
+- [x] Results to `ml.fairness_runs(run_id, model_version, group_attr, group, metric, value)`; run on every retrain + weekly
+- [x] Alert thresholds (e.g. recall gap > 0.10) highlighted on admin page
+- [x] **Proof test:** generate with `--bias on`; monitor must detect the commuter disparity; document mitigation (reweighting / threshold adjustment / dropping proxy feature) and re-measure
 
 **Responsible use & privacy**
-- [ ] Demographics never used as model inputs (enforced by test on feature list)
-- [ ] Role-based access in API + dashboard; restricted schema grants in Postgres
-- [ ] Access audit log viewable by admin
-- [ ] Predictions expire / are recomputed weekly; no permanent "risk status" stored on students
-- [ ] Students never see scores; wording guide applied everywhere
-- [ ] `docs/model_card.md`: intended use, out-of-scope uses (grading, discipline, admissions), data, metrics, fairness results, limitations
-- [ ] `docs/responsible_use.md`: human-in-the-loop policy, escalation, data retention
+- [x] Demographics never used as model inputs (enforced by test on feature list)
+- [x] Role-based access in API + dashboard; restricted schema grants in Postgres
+- [x] Access audit log viewable by admin
+- [x] Predictions expire / are recomputed weekly; no permanent "risk status" stored on students
+- [x] Students never see scores; wording guide applied everywhere
+- [x] `docs/model_card.md`: intended use, out-of-scope uses (grading, discipline, admissions), data, metrics, fairness results, limitations
+- [x] `docs/responsible_use.md`: human-in-the-loop policy, escalation, data retention
 
 **Exit criteria**
 - Injected bias detected and mitigation documented with before/after metrics
@@ -409,18 +409,18 @@ Brief requirement: *"Predict risk using at least four academic indicators and pr
 **Goal:** the three enhancements from the brief.
 
 **Time-series progress**
-- [ ] Student trajectory view: risk probability over weeks with annotations (interventions, hard weeks)
-- [ ] Optional sequence model comparison (e.g. features over last N weeks, or simple GRU) vs snapshot model
+- [x] Student trajectory view: risk probability over weeks with annotations (interventions, hard weeks)
+- [x] Optional sequence model comparison (e.g. features over last N weeks, or simple GRU) vs snapshot model
 
 **Intervention effectiveness tracking**
-- [ ] Synthetic: simulate intervention effects per type (e.g. tutoring raises affinity for content-struggle students)
-- [ ] Compare intervened vs matched non-intervened students (propensity score matching on pre-intervention features)
-- [ ] Report: change in trajectory after intervention, per intervention type, with confidence intervals and an "associational, not causal" caveat
-- [ ] Dashboard panel: "What has worked for similar students"
+- [x] Synthetic: simulate intervention effects per type (e.g. tutoring raises affinity for content-struggle students)
+- [x] Compare intervened vs matched non-intervened students (propensity score matching on pre-intervention features)
+- [x] Report: change in trajectory after intervention, per intervention type, with confidence intervals and an "associational, not causal" caveat
+- [x] Dashboard panel: "What has worked for similar students"
 
 **Personalised learning recommendations**
-- [ ] Map weak assessment topics → resources (topic tagging in synthetic assessments)
-- [ ] Student-specific study suggestions for the teacher to share (teacher stays the gatekeeper)
+- [x] Map weak assessment topics → resources (topic tagging in synthetic assessments)
+- [x] Student-specific study suggestions for the teacher to share (teacher stays the gatekeeper)
 
 **Exit criteria**
 - Each enhancement demoable with synthetic data; caveats documented
@@ -474,6 +474,6 @@ Brief requirement: *"Predict risk using at least four academic indicators and pr
 - [x] Phase 6 — API layer (8 read endpoints, token auth + role scoping, access log; Phase 8/9 endpoints come with those phases)
 - [x] Phase 7 — Faculty dashboard (usability pass with real people still to do; script in docs/dashboard.md)
 - [x] Phase 8 — Interventions & feedback (profiles match true cause 52.5% vs ~25% chance — a hint; every flagged student gets ≥1 suggestion; feedback/actions round-trip)
-- [ ] Phase 9 — Bias monitoring & responsible use
-- [ ] Phase 10 — Enhancements
+- [x] Phase 9 — Bias monitoring & responsible use (no alerts on 4 unbiased terms; planted commuter bias caught by the proxy audit; mitigation re-measured on a held-out cohort; thin margin noted)
+- [x] Phase 10 — Enhancements (trajectory view; windowed model adds nothing; matched effects biased vs planted truth, shown as weak evidence; study suggestions 80% precise)
 - [ ] Phase 11 — Hardening & delivery

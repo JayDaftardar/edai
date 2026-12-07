@@ -43,12 +43,25 @@ curl -H "Authorization: Bearer <token>" "localhost:8010/sections/MATH101-2029-T1
 | POST | `/interventions` | `{student_key, section_id, action, action_date?, week?, note?}`; action is a playbook id or `other` |
 | GET | `/model/health` | Model version, held-out test metrics, prediction and explanation counts, feedback agreement (admin) |
 | GET | `/model/feedback?term=` | Agreement by week and the latest "Disagree" cases (admin) |
+| GET | `/effectiveness?term=&profile=` | How outcomes compared for students who received each action and matched similar students (final mark, Fail or Withdraw, risk change), with intervals. Always `evidence_quality: "low"` plus a caveat and a how-to-read note |
+| GET | `/students/{key}/study-suggestions?subject=&week=` | Weak quiz topics (relative to the student's own other topics and the class) with catalogued resources, using quizzes up to `week` |
+| GET | `/fairness/latest?term=&scenario=` | Newest fairness run per model version, term and scenario: per-group metrics, alerts and proxy audit (admin) |
+| GET | `/audit/access?days=&user_id=&student_key=&limit=` | Who read which student data, with a per-person summary and reads per day (admin) |
 
 `week` replays the term, which is useful for demos: `?week=5` shows exactly what was known at the end of week 5.
 
 Priority-list rows also carry `profile`, `review_status` (latest feedback up to that week), `last_review_week`
 and `actions_logged`. Writes follow the same scoping: teachers can only give feedback and log actions in
-their own sections. See [interventions.md](interventions.md). Fairness arrives in Phase 9.
+their own sections. See [interventions.md](interventions.md). Fairness monitoring and the access log are in
+[fairness.md](fairness.md) and [responsible_use.md](responsible_use.md).
+
+## Database role
+
+The API connects as `learnpulse_api` (set `DB_API_PASSWORD`; `python tasks.py db-init` creates the role and
+`db-migrate` grants it access). That role reads core, features, ml and audit data and may only *insert* feedback,
+actions and access-log rows. It has **no access** to `restricted.*` (demographics, ID map), `raw.*`, the synthetic
+answer key, and it cannot write predictions or change tokens. If `DB_API_PASSWORD` is blank the API falls back to
+the owner role, which is fine on a laptop but not for a deployment.
 
 ## Wording
 

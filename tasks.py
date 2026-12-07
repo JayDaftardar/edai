@@ -11,7 +11,7 @@ import sys
 import psycopg
 from psycopg import sql
 
-from config import ROOT, settings
+from config import API_ROLE, AUDIT_ROLE, ROOT, settings
 
 SCHEMA_FILE = ROOT / "db" / "schema.sql"
 MIGRATIONS_DIR = ROOT / "db" / "migrations"
@@ -50,6 +50,15 @@ def db_init(db_name: str | None = None) -> None:
         db = sql.Identifier(db_name)
         conn.execute(sql.SQL("REVOKE ALL ON DATABASE {} FROM PUBLIC").format(db))
         conn.execute("REVOKE ALL ON SCHEMA public FROM PUBLIC")
+        for role, password in [(API_ROLE, settings.db_api_password), (AUDIT_ROLE, settings.db_audit_password)]:
+            if not password:
+                print(f"role {role}: skipped (password not set in .env)")
+                continue
+            exists = conn.execute("SELECT 1 FROM pg_roles WHERE rolname = %s", [role]).fetchone()
+            conn.execute(sql.SQL(("ALTER" if exists else "CREATE") + " ROLE {} LOGIN PASSWORD {}").format(
+                sql.Identifier(role), sql.Literal(password)))
+            conn.execute(sql.SQL("GRANT CONNECT ON DATABASE {} TO {}").format(db, sql.Identifier(role)))
+            print(f"role {role}: {'updated' if exists else 'created'} (grants are applied by db-migrate / db-reset)")
 
 
 def db_reset(db_name: str | None = None) -> None:
@@ -103,6 +112,11 @@ TASKS = {
     "train": lambda *args: run("ml.train", *args),
     "predict": lambda *args: run("ml.predict", *args),
     "profiles": lambda *args: run("ml.cluster_profiles", *args),
+    "fairness": lambda *args: run("ml.fairness", "run", *args),
+    "mitigate": lambda *args: run("ml.mitigate", *args),
+    "retention": lambda *args: run("ml.retention", *args),
+    "effectiveness": lambda *args: run("ml.effectiveness", *args),
+    "sequence": lambda *args: run("ml.sequence_compare", *args),
     "simulate-feedback": lambda *args: run("ml.simulate_feedback", *args),
     "tokens": lambda *args: run("api.auth", *args),
     "api": lambda *args: run("uvicorn", "api.main:app", "--port", "8010", *args),

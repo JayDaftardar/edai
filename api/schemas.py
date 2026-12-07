@@ -299,3 +299,139 @@ class FeedbackSummary(BaseModel):
     simulated_share: float | None
     by_week: list[FeedbackWeek]
     disagree_cases: list[DisagreeCase]
+
+
+# --- Phase 9: fairness monitoring and access audit (admin) -------------------------------------------------
+
+
+class FairnessGroup(BaseModel):
+    group_attr: str
+    group: str
+    n_rows: int = Field(description="Enrolment-weeks pooled for this group")
+    metrics: dict[str, float | None] = Field(
+        description="flag_rate, recall, miss_rate, fpr, precision, mean_pred, observed_rate, calibration_gap, "
+                    "n_enrol, and *_gap_vs_rest with *_gap_lo / *_gap_hi (family-wise 95% interval)")
+
+
+class FairnessAlert(BaseModel):
+    group_attr: str
+    metric: str
+    gap: float
+    threshold: float
+    detail: str
+
+
+class ProxyValue(BaseModel):
+    group_attr: str
+    feature: str = Field(description="A model input, or '(all features)' for the joint measure")
+    metric: str = Field(description="smd, abs_corr, mutual_info or joint_auc")
+    value: float
+
+
+class FairnessRunOut(BaseModel):
+    run_id: str
+    model_version: str
+    term: str
+    scenario: str
+    weeks: str
+    created_at: datetime
+    groups: list[FairnessGroup]
+    alerts: list[FairnessAlert]
+    proxy: list[ProxyValue]
+
+
+class FairnessLatest(BaseModel):
+    runs: list[FairnessRunOut] = Field(description="Newest run per model version, term and scenario")
+
+
+class AccessEntry(BaseModel):
+    log_id: int
+    at: datetime
+    user_id: str
+    role: str
+    method: str
+    path: str
+    section_id: str | None
+    student_key: str | None
+    n_students: int | None
+    status: int
+
+
+class AccessSummaryRow(BaseModel):
+    user_id: str
+    name: str | None
+    role: str
+    reads: int
+    students: int = Field(description="Distinct students read individually")
+    sections: int
+    last_at: datetime
+
+
+class AccessDay(BaseModel):
+    day: date
+    reads: int
+
+
+class AccessLog(BaseModel):
+    days: int
+    summary: list[AccessSummaryRow]
+    by_day: list[AccessDay]
+    entries: list[AccessEntry] = Field(description="Newest first")
+
+
+# --- Phase 10: intervention effectiveness and study suggestions ------------------------------------------------
+
+
+class EffectivenessRow(BaseModel):
+    action: str = Field(description="Playbook action id, or 'any'")
+    action_title: str
+    profile: str = Field(description="'All', a behaviour profile, or 'Not flagged'")
+    outcome: Literal["final_mark", "fail_or_withdraw_pct", "risk_change"]
+    n_treated: int
+    n_pairs: int = Field(description="Matched pairs the comparison rests on")
+    estimate: float = Field(description="Acted-on students minus matched similar students")
+    ci_low: float
+    ci_high: float
+
+
+class Effectiveness(BaseModel):
+    term: str
+    model_version: str
+    run_at: datetime
+    profile: str | None = Field(description="Profile requested (rows also include 'All')")
+    evidence_quality: Literal["low"] = Field(
+        description="Always 'low': an observational comparison, not an experiment")
+    caveat: str
+    how_to_read: str
+    rows: list[EffectivenessRow]
+
+
+class StudyResource(BaseModel):
+    kind: str
+    title: str
+    note: str | None = None
+
+
+class WeakTopic(BaseModel):
+    topic: str
+    student_mean: float = Field(description="Student's mean quiz mark on this topic (0-1)")
+    class_mean: float = Field(description="Their section's mean on the same topic (0-1)")
+    n_quizzes: int
+    gap: float = Field(description="Shrunk difference from the student's own average; negative = weaker")
+    resources: list[StudyResource]
+
+
+class SectionStudy(BaseModel):
+    section_id: str
+    subject_id: str
+    subject_name: str
+    week: int
+    topics_available: bool = Field(description="False when this subject's quizzes are not tagged with topics")
+    weak_topics: list[WeakTopic]
+    strongest_topic: str | None
+    note: str
+
+
+class StudentStudy(BaseModel):
+    student_key: str
+    sections: list[SectionStudy]

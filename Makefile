@@ -5,7 +5,7 @@ else
 PY ?= .venv/bin/python
 endif
 
-.PHONY: db-init db-reset db-migrate generate load-synthetic setup-terms features train predict profiles simulate-feedback tokens api dashboard lint test
+.PHONY: db-init db-reset db-migrate generate load-synthetic setup-terms features train predict profiles fairness mitigate retention effectiveness sequence simulate-feedback tokens api dashboard lint test
 
 # Extra flags: make generate ARGS="--seed 7 --bias on"; make load-synthetic ARGS="data/synthetic/<run>"
 ARGS ?=
@@ -39,6 +39,21 @@ predict:
 
 profiles:
 	$(PY) tasks.py profiles $(ARGS)
+
+fairness:
+	$(PY) tasks.py fairness $(ARGS)
+
+mitigate:
+	$(PY) tasks.py mitigate $(ARGS)
+
+retention:
+	$(PY) tasks.py retention $(ARGS)
+
+effectiveness:
+	$(PY) tasks.py effectiveness $(ARGS)
+
+sequence:
+	$(PY) tasks.py sequence $(ARGS)
 
 simulate-feedback:
 	$(PY) tasks.py simulate-feedback $(ARGS)

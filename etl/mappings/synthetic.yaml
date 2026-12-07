@@ -26,4 +26,9 @@ tables:
   activity:     {file: activity.csv}
   outcomes:     {file: outcomes.csv}
   demographics: {file: demographics.csv}
-  synthetic_truth: {file: synthetic_truth.csv}
+  # Optional (Phase 10): present only in runs generated with --interventions / --topics
+  interventions:      {file: interventions.csv}
+  assessment_topics:  {file: assessment_topics.csv}
+  synthetic_truth:    {file: synthetic_truth.csv}
+  intervention_truth: {file: intervention_truth.csv}
+  topic_truth:        {file: topic_truth.csv}

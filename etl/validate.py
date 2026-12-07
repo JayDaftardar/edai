@@ -44,6 +44,11 @@ SPEC: dict[str, dict] = {
                  "key": ["student_id", "section_id"], "required": False},  # absent mid-term
     "demographics": {"columns": ["student_id", "gender", "age_band", "disability", "deprivation_band",
                                  "commuter"], "key": ["student_id"], "required": False},
+    # Phase 10, both optional: actions teachers took, and which topic each quiz covers
+    "interventions": {"columns": ["student_id", "section_id", "week", "action", "action_date", "teacher_id"],
+                      "key": ["student_id", "section_id", "week", "action"], "required": False},
+    "assessment_topics": {"columns": ["subject_id", "assessment_id", "topic"], "key": ["subject_id", "assessment_id"],
+                          "required": False},
 }
 LOAD_ORDER = list(SPEC)
 
@@ -417,6 +422,22 @@ def validate(frames: dict[str, pd.DataFrame], v: Validator) -> dict[str, pd.Data
         df = v.null_out(t, df, ~df["deprivation_band"].between(1, 5) & df["deprivation_band"].notna(),
                         "deprivation_band", "out_of_range", "deprivation_band must be 1-5; set NULL")
         df = v.exists(t, df, ["student_id"], c["students"]["student_id"])
+        c[t] = v.dedupe(t, df)
+
+    t = "interventions"
+    if get(t) is not None:
+        df = v.require(t, get(t), SPEC[t]["columns"])
+        df = v.numbers(t, df, ["week"], integer=True)
+        df = v.reject(t, df, ~df["week"].between(1, 52), "out_of_range", "week must be 1-52")
+        df = v.dates(t, df, "action_date")
+        df = v.exists(t, df, ["student_id", "section_id"], enrol, rule="not_enrolled")
+        df = v.exists(t, df, ["teacher_id"], c["teachers"]["teacher_id"])
+        c[t] = v.dedupe(t, df)
+
+    t = "assessment_topics"
+    if get(t) is not None:
+        df = v.require(t, get(t), SPEC[t]["columns"])
+        df = v.exists(t, df, ["subject_id"], c["subjects"]["subject_id"])
         c[t] = v.dedupe(t, df)
 
     check_coverage(c, v)

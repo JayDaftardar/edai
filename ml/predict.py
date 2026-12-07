@@ -69,6 +69,7 @@ def main(argv=None) -> None:
     ap.add_argument("--terms", nargs="*")
     ap.add_argument("--weeks", nargs="*", type=int, default=list(range(1, 17)))
     ap.add_argument("--no-explain", action="store_true", help="skip writing ml.explanations")
+    ap.add_argument("--no-fairness", action="store_true", help="skip the fairness audit of the new predictions")
     a = ap.parse_args(argv)
     version = a.version or latest_version()
     with psycopg.connect(settings.conninfo()) as conn:
@@ -80,6 +81,10 @@ def main(argv=None) -> None:
           f"ml.profiles: {out.attrs.get('profiles', 0):,}")
     if len(out):
         print(out.groupby(["term", "band"]).size().unstack(fill_value=0))
+    if len(out) and not a.no_fairness:  # weekly (and after every retrain): see ml/fairness.py
+        from ml.fairness import monitor_all
+
+        monitor_all(terms, version)
 
 
 if __name__ == "__main__":

@@ -123,6 +123,61 @@ if rec:
         if st.form_submit_button("Save feedback", type="primary"):
             save("/feedback", "Feedback saved, thank you", verdict=verdict, note=note or None)
 
+if rec and rec["suggestions"]:
+    with st.expander("How outcomes compared for similar students (context, not proof)"):
+        try:
+            eff = api("/effectiveness", profile=rec["profile"])
+        except ApiError:
+            eff = None
+        if eff is None:
+            st.caption("No comparison available yet.")
+        else:
+            st.error(eff["how_to_read"], icon="⚠️")
+            who = rec["profile"] or "All"
+            labels = {"final_mark": "Final mark vs similar students (points)",
+                      "fail_or_withdraw_pct": "Fail or withdraw vs similar students (pp)"}
+            rows: dict[str, dict] = {}
+            for r in eff["rows"]:
+                if r["profile"] == who and r["action"] != "any" and r["n_pairs"] >= 20 and r["outcome"] in labels:
+                    row = rows.setdefault(r["action_title"], {"Similar students acted on": r["n_pairs"]})
+                    row[labels[r["outcome"]]] = f"{r['estimate']:+.1f} ({r['ci_low']:+.1f} to {r['ci_high']:+.1f})"
+            if rows:
+                st.table(pd.DataFrame(rows).T.rename_axis("Action"))
+                st.caption(f"Students with profile **{who}** in {eff['term']}; 95% intervals. {eff['caveat']}")
+            else:
+                st.caption("Too few similar students were acted on to compare.")
+
+try:
+    study = api(f"/students/{key}/study-suggestions", subject=subject, week=week)["sections"][0]
+except ApiError:
+    study = None
+if study and study["topics_available"]:
+    st.subheader("Study suggestions to share")
+    if not study["weak_topics"]:
+        st.caption(study["note"])
+    else:
+        icon = {"practice": "✏️", "video": "🎬", "support": "🙋", "reading": "📖"}
+        lines = []
+        for w in study["weak_topics"]:
+            with st.container(border=True):
+                st.markdown(f"**{w['topic']}**  \n"
+                            f"Quiz average {w['student_mean']:.0%} on this topic, against "
+                            f"{w['class_mean']:.0%} for the class ({w['n_quizzes']} quizzes).")
+                for r in w["resources"]:
+                    note = f" *({r['note']})*" if r.get("note") else ""
+                    st.markdown(f"{icon.get(r['kind'], '•')} {r['title']}{note}")
+            lines.append(f"* {w['topic']} (you scored {w['student_mean']:.0%} here, the class "
+                         f"{w['class_mean']:.0%}): " + "; ".join(r["title"] for r in w["resources"][:2]))
+        draft = (f"Hi,\n\nLooking at your recent {study['subject_name']} quizzes, there are a couple of topics "
+                 "where a little extra practice could really help:\n\n" + "\n".join(lines)
+                 + "\n\nCome and see me if you'd like to go through any of it.\n")
+        st.text_area("Draft message (edit before sharing; nothing is sent from here)", value=draft, height=190,
+                     key=f"draft_{key}_{subject}_{week}")
+        st.caption("These are suggestions for you to review. Students never see support priorities or scores "
+                   "from this system, so share only what you choose.")
+    if study["strongest_topic"]:
+        st.caption(f"Going well: **{study['strongest_topic']}**.")
+
 try:
     hist = api(f"/students/{key}/history", subject=subject)["sections"]
 except ApiError:
@@ -135,6 +190,30 @@ events = [e for e in events if e["Week"] <= week]
 if events:
     st.subheader("History")
     st.dataframe(pd.DataFrame(events).sort_values("Week", ascending=False), hide_index=True, width="stretch")
+
+# --- trajectory: risk over the term with actions and hard weeks -------------------------------
+st.subheader("Risk over the term")
+try:
+    hard_weeks = [w["week"] for w in api(f"/subjects/{subject}/trends", term=term)["weeks"] if w["hard_week_alert"]]
+except ApiError:
+    hard_weeks = []
+traj = go.Figure(go.Scatter(
+    x=df["week"], y=df["probability"], mode="lines+markers", line_color="#30638e", name="Probability",
+    marker=dict(size=9, color=[PRIORITY_COLOUR.get(p, "grey") for p in df["support_priority"]]),
+    hovertemplate="week %{x}: %{y:.0%}<extra></extra>"))
+for w in hard_weeks:
+    if w <= week:
+        traj.add_vrect(x0=w - 0.5, x1=w + 0.5, fillcolor="#d1495b", opacity=0.12, line_width=0,
+                       annotation_text="hard week", annotation_position="top left", annotation_font_size=10)
+for a in (a for h in hist if h["section_id"] == sec["section_id"] for a in h["interventions"] if a["week"] <= week):
+    traj.add_vline(x=a["week"], line_dash="dot", line_color="#2a9d8f")
+    traj.add_annotation(x=a["week"], y=1.0, text=a["action_title"], textangle=-90, showarrow=False, yanchor="top",
+                        xanchor="right", font=dict(size=10, color="#2a9d8f"))
+traj.update_layout(height=300, margin=dict(t=10, b=10, l=10, r=10), yaxis=dict(range=[0, 1.02], tickformat=".0%"),
+                   xaxis=dict(range=[0.5, max(week, 2) + 0.5], dtick=1, title="week"), showlegend=False)
+st.plotly_chart(traj, width="stretch")
+st.caption("Marker colour: support priority that week. Green dotted lines: actions logged. Red bands: weeks when "
+           "the whole class's assessment results dipped (a hard week, not an individual change).")
 
 # --- timeline ---------------------------------------------------------------------
 st.subheader("Week by week")

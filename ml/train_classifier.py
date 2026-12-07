@@ -34,9 +34,10 @@ class RiskModel:
     high_threshold: float
     medium_threshold: float
     params: dict
+    features: list[str] | None = None   # None = every feature (models saved before Phase 9 have no attribute)
 
     def raw(self, df: pd.DataFrame) -> np.ndarray:
-        return self.model.predict_proba(X(df))[:, 1]
+        return self.model.predict_proba(X(df, self.features))[:, 1]
 
     def prob(self, df: pd.DataFrame) -> np.ndarray:
         return self.calibrator.predict(self.raw(df))
@@ -51,15 +52,17 @@ def train_baseline(train: pd.DataFrame) -> Pipeline:
     return model.fit(X(train), y(train))
 
 
-def train_xgb(train: pd.DataFrame, tune: pd.DataFrame, log=print) -> tuple[XGBClassifier, dict, list[dict]]:
+def train_xgb(train: pd.DataFrame, tune: pd.DataFrame, log=print, features: list[str] | None = None,
+              grid: dict | None = None) -> tuple[XGBClassifier, dict, list[dict]]:
     """Small grid search; each candidate early-stops on the tuning set. Picks the best PR-AUC."""
+    grid = grid or GRID
     pos = y(train).mean()
     results, best = [], None
-    for values in itertools.product(*GRID.values()):
-        params = dict(zip(GRID, values, strict=True))
+    for values in itertools.product(*grid.values()):
+        params = dict(zip(grid, values, strict=True))
         m = XGBClassifier(**FIXED, **params, scale_pos_weight=(1 - pos) / pos)
-        m.fit(X(train), y(train), eval_set=[(X(tune), y(tune))], verbose=False)
-        ap = average_precision_score(y(tune), m.predict_proba(X(tune))[:, 1])
+        m.fit(X(train, features), y(train), eval_set=[(X(tune, features), y(tune))], verbose=False)
+        ap = average_precision_score(y(tune), m.predict_proba(X(tune, features))[:, 1])
         results.append({**params, "best_iteration": int(m.best_iteration), "tune_pr_auc": round(float(ap), 4)})
         log(f"  {params} trees={m.best_iteration:<4} PR-AUC={ap:.4f}")
         if best is None or ap > best[0]:
@@ -67,14 +70,15 @@ def train_xgb(train: pd.DataFrame, tune: pd.DataFrame, log=print) -> tuple[XGBCl
     return best[1], best[2], results
 
 
-def calibrate(model: XGBClassifier, params: dict, cal: pd.DataFrame) -> RiskModel:
+def calibrate(model: XGBClassifier, params: dict, cal: pd.DataFrame,
+              features: list[str] | None = None) -> RiskModel:
     """Isotonic calibration on held-out data, then band thresholds from the calibrated distribution."""
-    raw = model.predict_proba(X(cal))[:, 1]
+    raw = model.predict_proba(X(cal, features))[:, 1]
     iso = IsotonicRegression(out_of_bounds="clip", y_min=0, y_max=1).fit(raw, y(cal))
     p = iso.predict(raw)
     high = float(np.quantile(p, 1 - HIGH_SHARE))
     medium = float(np.quantile(p, 1 - HIGH_SHARE - MEDIUM_SHARE))
-    return RiskModel(model, iso, high, medium, params)
+    return RiskModel(model, iso, high, medium, params, features)
 
 
 def calibrate_baseline(model: Pipeline, cal: pd.DataFrame) -> IsotonicRegression:

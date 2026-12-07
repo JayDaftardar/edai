@@ -50,8 +50,15 @@ TARGETS = {
     "activity": ("core.activity", ["student_key", "section_id", "activity_date"]),
     "outcomes": ("core.outcomes", ["student_key", "section_id"]),
     "demographics": ("restricted.demographics", ["student_key"]),
+    "assessment_topics": ("core.assessment_topics", ["subject_id", "assessment_id"]),
 }
-DATE_COLS = {"class_date", "activity_date", "start_date"}
+# interventions are loaded separately (replace the batch's simulated rows); answer keys are loaded as-is
+TRUTH_TARGETS = {
+    "synthetic_truth": ("ml.synthetic_truth", ["student_key", "section_id"]),
+    "intervention_truth": ("ml.intervention_truth", ["student_key", "section_id"]),
+    "topic_truth": ("ml.topic_truth", ["student_key", "section_id", "topic"]),
+}
+DATE_COLS = {"class_date", "activity_date", "start_date", "action_date"}
 TRUTH_INT_COLS = ["onset_week", "withdraw_week", "hard_week", "shock_week"]
 
 
@@ -172,7 +179,7 @@ def land_raw(conn, batch_id: str, frames: dict) -> dict[str, int]:
     return counts
 
 
-def load_core(conn, clean: dict, terms: pd.DataFrame, truth: pd.DataFrame | None, salt: str) -> dict:
+def load_core(conn, clean: dict, terms: pd.DataFrame, truths: dict[str, pd.DataFrame] | None, salt: str) -> dict:
     out = {}
     ids = clean["students"]["student_id"]
     keys = pseudonymise(ids, salt)
@@ -191,15 +198,27 @@ def load_core(conn, clean: dict, terms: pd.DataFrame, truth: pd.DataFrame | None
             df["student_key"] = df["student_key"].map(key_of)
         out[table] = upsert(conn, target, pk, df)
 
-    if truth is not None:
+    iv = clean.get("interventions")
+    if iv is not None:  # replace this batch's simulated actions so a reload never duplicates them
+        df = iv.drop(columns="_row_num").rename(columns={"student_id": "student_key"})
+        df["student_key"] = df["student_key"].map(key_of)
+        conn.execute("DELETE FROM ml.interventions WHERE simulated AND section_id = ANY(%s)",
+                     [list(clean["sections"]["section_id"])])
+        copy_frame(conn, "ml.interventions", df.assign(simulated=True)[
+            ["student_key", "section_id", "week", "action", "action_date", "teacher_id", "simulated"]])
+        out["interventions"] = {"inserted": len(df), "updated": 0, "in_core": len(df)}
+
+    enrolled = pd.MultiIndex.from_frame(clean["enrolments"][["student_id", "section_id"]]
+                                        .assign(student_id=lambda d: d["student_id"].map(key_of)))
+    for name, truth in (truths or {}).items():
+        target, pk = TRUTH_TARGETS[name]
         truth = truth.rename(columns={"student_id": "student_key"})
         truth["student_key"] = truth["student_key"].map(key_of)
-        enrolled = pd.MultiIndex.from_frame(clean["enrolments"][["student_id", "section_id"]]
-                                            .assign(student_id=lambda d: d["student_id"].map(key_of)))
         truth = truth[pd.MultiIndex.from_frame(truth[["student_key", "section_id"]]).isin(enrolled)]
-        for c in TRUTH_INT_COLS:
-            truth[c] = pd.to_numeric(truth[c]).astype("Int64")
-        out["synthetic_truth"] = upsert(conn, "ml.synthetic_truth", ["student_key", "section_id"], truth)
+        for c in TRUTH_INT_COLS + ["week"]:
+            if c in truth.columns:
+                truth[c] = pd.to_numeric(truth[c]).astype("Int64")
+        out[name] = upsert(conn, target, pk, truth)
     return out
 
 
@@ -249,9 +268,8 @@ def load_batch(source_dir: Path, mapping_path: Path = DEFAULT_MAPPING, conninfo:
     v = Validator(mapping, terms_from_mapping(mapping, source_dir))
 
     frames, csv_rows = read_batch(source_dir, mapping, v)
-    truth = None
-    if "synthetic_truth" in mapping.tables and (source_dir / mapping.tables["synthetic_truth"]["file"]).exists():
-        truth = pd.read_csv(source_dir / mapping.tables["synthetic_truth"]["file"])
+    truths = {name: pd.read_csv(source_dir / mapping.tables[name]["file"]) for name in TRUTH_TARGETS
+              if name in mapping.tables and (source_dir / mapping.tables[name]["file"]).exists()}
 
     clean, core, raw_rows = {}, {}, {}
     with psycopg.connect(conninfo or settings.conninfo()) as conn:
@@ -266,7 +284,7 @@ def load_batch(source_dir: Path, mapping_path: Path = DEFAULT_MAPPING, conninfo:
             clean = validate(frames, v)
         if not v.blocking:
             try:
-                core = load_core(conn, clean, v.terms, truth, settings.pseudonym_salt)
+                core = load_core(conn, clean, v.terms, truths, settings.pseudonym_salt)
                 _, problems = reconcile(csv_rows, raw_rows, clean, core, v)
                 for p in problems:
                     v.add("*", "reconciliation_failed", "blocking", None, p)

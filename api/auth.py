@@ -141,6 +141,43 @@ def brief_example_teacher(conn) -> tuple[str, str, str, int] | None:
     return (row[0], row[1], term, 7)
 
 
+def enhancements_example(conn) -> dict | None:
+    """A student in the enhancements term (ml/terms.yaml) who was acted on, is flagged High at week 12 and has
+    weak quiz topics: opens the demo of the trajectory, comparison and study-suggestion panels."""
+    try:
+        from ml.predict import latest_version
+        from ml.terms import load_terms
+
+        term = load_terms()["enhancements"]["term"]
+        rows = conn.execute("""
+            SELECT i.student_key, s.subject_id, s.section_id, s.teacher_id, t.name
+            FROM ml.interventions i JOIN core.sections s USING (section_id)
+            JOIN core.teachers t ON t.teacher_id = s.teacher_id
+            JOIN ml.predictions p ON p.student_key = i.student_key AND p.section_id = i.section_id AND p.week = 12
+                 AND p.model_version = %s
+            JOIN ml.profiles pr ON pr.prediction_id = p.prediction_id
+            WHERE s.term = %s AND i.simulated AND p.band = 'High'
+              AND pr.profile IN ('Content struggle', 'Time management')   -- profiles with enough comparison pairs
+            ORDER BY i.week, i.student_key LIMIT 40""", [latest_version(), term]).fetchall()
+        from ml import study
+
+        for key, subject, section, teacher, name in rows:
+            quiz = conn.execute("""
+                SELECT a.student_key, tp.topic, (a.score / a.max_score)::float8 AS pct FROM core.assessments a
+                JOIN core.assessment_topics tp ON tp.subject_id = %s AND tp.assessment_id = a.assessment_id
+                WHERE a.section_id = %s AND a.type = 'quiz' AND a.score IS NOT NULL AND a.week <= 12""",
+                                [subject, section]).fetchall()
+            import pandas as pd
+
+            df = pd.DataFrame(quiz, columns=["student_key", "topic", "pct"])
+            if len(study.weak_topics(study.topic_table(df, key))) == 2:
+                return {"user_id": teacher, "name": name, "term": term, "week": 12, "student_key": key,
+                        "subject_id": subject}
+    except Exception:  # term, model or predictions not set up yet
+        return None
+    return None
+
+
 def main(argv=None) -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -168,6 +205,10 @@ def main(argv=None) -> None:
                 tokens.insert(0, {"user_id": uid, "name": name, "role": "teacher", "term": term, "week": week,
                                   "label": "Teacher of the brief's example student",
                                   "token": issue(conn, uid, "demo-brief")})
+            enh = enhancements_example(conn)
+            if enh:
+                tokens.insert(1, {**enh, "role": "teacher", "token": issue(conn, enh["user_id"], "demo-enhancements"),
+                                  "label": "Teacher in the enhancements term (actions, topics)"})
             DEMO_TOKENS_FILE.parent.mkdir(parents=True, exist_ok=True)
             DEMO_TOKENS_FILE.write_text(json.dumps(tokens, indent=2) + "\n")
             for t in tokens:

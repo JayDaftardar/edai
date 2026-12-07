@@ -17,3 +17,18 @@ robustness:            # generated with different settings than training
   seed: 99
   start_date: 2029-09-03
   args: ["--archetype-mix", "steady=0.45,shock=0.10,disengage=0.10", "--shock-rate", "0.06", "--noise", "1.4"]
+bias_proof:            # same seed as `test` with --bias on: commuters lose attendance (not ability). Used only by
+  term: 2030-T1        # fairness monitoring (Phase 9); never for training or model evaluation
+  seed: 123
+  start_date: 2030-09-02
+  args: ["--bias", "on"]
+bias_holdout:          # a fresh biased cohort (different seed): checks that the mitigation chosen on `bias_proof`
+  term: 2031-T1        # generalises. Monitoring only, like bias_proof.
+  seed: 321
+  start_date: 2031-09-01
+  args: ["--bias", "on"]
+enhancements:          # interventions with planted effects + quiz topics (Phase 10). Never used for training.
+  term: 2032-T1
+  seed: 55
+  start_date: 2032-09-06
+  args: ["--interventions", "on", "--topics", "on"]

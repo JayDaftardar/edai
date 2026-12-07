@@ -73,4 +73,4 @@ else:
         st.dataframe(cases[["week", "section_id", "student_key", "support_priority", "probability", "teacher_id",
                             "note", "simulated"]], hide_index=True, width="stretch")
 
-st.info("Bias monitoring (flag rates and error rates by group) is added in Phase 9.")
+st.info("Fairness checks by group are on the **Bias Monitoring** page; who has read student data is on **Access Log**.")

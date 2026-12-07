@@ -27,8 +27,9 @@ def load_dataset(conn, terms: list[str], weeks: list[int] | None = None, labels:
     return df
 
 
-def X(df: pd.DataFrame) -> pd.DataFrame:
-    return df[FEATURES]
+def X(df: pd.DataFrame, features: list[str] | None = None) -> pd.DataFrame:
+    """Model inputs; `features` selects a subset (e.g. a mitigated model without proxy features)."""
+    return df[features or FEATURES]
 
 
 def y(df: pd.DataFrame) -> np.ndarray:

@@ -1,4 +1,4 @@
-# LearnPulse — Data Dictionary (draft, Phase 8)
+# LearnPulse — Data Dictionary (draft, Phase 10)
 
 Source of truth for table definitions: [`db/schema.sql`](../db/schema.sql).
 Feature tables (`features.*`) and ML tables (`ml.*`) are added in Phases 3–8.
@@ -226,6 +226,32 @@ Plain-language reasons per prediction (Phase 5): up to 3 `risk` and 2 `protectiv
 | shap_value | factor total TreeSHAP contribution (log-odds); positive raises risk |
 | reason | rendered text, e.g. "2 of 2 assignments submitted late" |
 
+### ml.fairness_runs, ml.fairness_alerts, ml.proxy_audit
+Fairness monitoring results (Phase 9, aggregates only; see [fairness.md](fairness.md)). A run is identified by
+`run_id` = `<model_version>:<term>:<scenario>@<UTC timestamp>`.
+
+| Table | Holds |
+|---|---|
+| `ml.fairness_runs` | per run, attribute (`gender`, `age_band`, `disability`, `deprivation_band`, `commuter`), group and metric: `flag_rate`, `recall`, `miss_rate`, `fpr`, `precision`, `mean_pred`, `observed_rate`, `calibration_gap`, `*_gap_vs_rest` with `*_gap_lo` / `*_gap_hi` (family-wise 95% interval), `n_enrol`; plus `scenario` (`monitor`, `bias-on`, `bias-on + mitigation`, held-out variants) and `weeks` pooled |
+| `ml.fairness_alerts` | alerts raised: `metric` (`flag_rate_gap`, `recall_gap`, `fpr_gap`, `calibration_gap`, `proxy_smd`, `proxy_joint_auc`), `gap`, `threshold`, `detail` |
+| `ml.proxy_audit` | per model input and attribute: `smd`, `abs_corr`, `mutual_info`; per attribute: `joint_auc` of all inputs |
+
+### core.assessment_topics
+Which topic a quiz covers (Phase 10): `subject_id`, `assessment_id` (PK together), `topic`. Optional: only present for
+runs generated with topics or exported by a source that tags quizzes.
+
+### ml.intervention_effects
+Matched comparisons of students who received an action with similar students who did not (Phase 10, associational;
+see [intervention_effectiveness.md](intervention_effectiveness.md)): `run_id`, `term`, `model_version`, `action`
+(playbook id or `any`), `profile` (`All`, a behaviour profile or `Not flagged`), `outcome` (`final_mark`,
+`at_risk_pct`, `risk_change`), `n_treated`, `n_pairs`, `estimate`, `ci_low`, `ci_high`. Only the latest run per
+term and model version is kept.
+
+### ml.intervention_truth, ml.topic_truth
+Synthetic answer keys for the enhancements (evaluation only; never readable by the API or audit roles):
+the expected effect of each logged action on final mark and on the chance of Fail or Withdraw, and each student's
+hidden strength per topic.
+
 ### ml.profiles
 Behaviour profile per High/Medium prediction (Phase 8, [profiles.md](profiles.md)): `prediction_id` (PK, FK →
 predictions, cascade), `profile` (`Content struggle` / `Time management` / `Disengaging` / `Sudden drop`),
@@ -266,6 +292,16 @@ One row per student-level API read (Phase 6): `at`, `user_id`, `role`, `method`,
 ### core.api_tokens
 API tokens (Phase 6): `token_hash` (SHA-256, PK; the token itself is never stored), `teacher_id` → teachers,
 `label`, `created_at`, `revoked_at`. Created by [db/migrations/001_api.sql](../db/migrations/001_api.sql).
+
+## Database roles (Phase 9)
+
+| Role | Used by | Access |
+|---|---|---|
+| `learnpulse_app` | owner; ETL, features, training | everything it created |
+| `learnpulse_api` | API and dashboard | read core, features, ml, audit; insert `ml.feedback`, `ml.interventions`, `audit.access_log`; **no** `restricted.*`, `raw.*`, `ml.synthetic_truth` |
+| `learnpulse_audit` | fairness job | read core, features, ml and `restricted.demographics`; insert fairness tables; **no** `restricted.student_id_map`, tokens, `audit.*`, raw |
+
+Grants live in [db/migrations/003_fairness_and_privileges.sql](../db/migrations/003_fairness_and_privileges.sql).
 
 ## raw tables
 `raw.<table>` mirrors each canonical CSV with every column as text, plus `_batch_id` and `_row_num` (line number in the source file). Rows are replaced per batch on reload.

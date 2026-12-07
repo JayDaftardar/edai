@@ -78,6 +78,8 @@ def login() -> bool:
     st.session_state.update(token=user["token"], me=me)
     if user.get("term"):  # demo users can open on a specific term/week
         st.session_state.update(term=user["term"], week=user.get("week"))
+    if user.get("student_key"):  # ... and on a specific student for the Student Detail page
+        st.session_state.update(student_key=user["student_key"], subject_id=user.get("subject_id"))
     st.rerun()
 
 
