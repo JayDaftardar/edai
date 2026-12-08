@@ -1,4 +1,4 @@
-# Direct dependencies, pinned. Python 3.13 (>=3.11).
+# Direct dependencies, pinned. Python 3.12 or newer.
 fairlearn==0.15.0
 fastapi==0.162.0
 joblib==1.6.0

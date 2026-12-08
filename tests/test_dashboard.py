@@ -126,20 +126,32 @@ def test_model_health_is_admin_only(dash):
 def test_api_down_shows_a_message_not_a_crash(dash, monkeypatch):
     users, _ = dash
 
-    def down():
-        raise httpx.ConnectError("refused")
+    def down(request: httpx.Request) -> httpx.Response:
+        raise httpx.ConnectError("refused", request=request)
 
-    class Dead(httpx.Client):
-        def get(self, *a, **k):
-            down()
-
-    monkeypatch.setattr(api_client, "client_factory", lambda: Dead())
-    api_client.reset()
-    try:
-        at = run("Home.py", users["teacher"])
-        assert any("API unreachable" in e.value for e in at.error)
-    finally:
+    with httpx.Client(transport=httpx.MockTransport(down)) as dead:
+        monkeypatch.setattr(api_client, "client_factory", lambda: dead)
         api_client.reset()
+        try:
+            at = run("Home.py", users["teacher"])
+            assert any("API unreachable" in e.value for e in at.error)
+        finally:
+            api_client.reset()
+
+
+@pytest.mark.parametrize(
+    ("url", "trust_env"),
+    [
+        ("http://localhost:8010", False),
+        ("http://127.0.0.1:8010", False),
+        ("http://[::1]:8010", False),
+        ("https://api.example.test", True),
+    ],
+)
+def test_api_client_bypasses_proxy_only_for_loopback(monkeypatch, url, trust_env):
+    monkeypatch.setattr(api_client, "API_URL", url)
+    monkeypatch.setattr(api_client.httpx, "Client", lambda **kwargs: kwargs)
+    assert api_client._default_client() == {"base_url": url, "timeout": 15, "trust_env": trust_env}
 
 
 def test_wording_guide_no_labelling_language():

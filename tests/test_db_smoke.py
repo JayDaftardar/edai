@@ -68,7 +68,8 @@ def test_score_range_enforced(conn):
         conn.execute("INSERT INTO core.teachers VALUES ('t1', 'T', 'teacher')")
         conn.execute("INSERT INTO core.students VALUES ('s1', '2026', 'BSc', 1)")
         conn.execute("INSERT INTO core.subjects VALUES ('sub1', 'Maths', 'Science', 0.5)")
-        conn.execute("INSERT INTO core.sections VALUES ('sec1', 'sub1', '2026-T1', 't1')")
+        conn.execute("INSERT INTO core.terms VALUES ('smoke-term', DATE '2026-09-07', 16)")
+        conn.execute("INSERT INTO core.sections VALUES ('sec1', 'sub1', 'smoke-term', 't1')")
         conn.execute("INSERT INTO core.enrolments VALUES ('s1', 'sec1')")
         with pytest.raises(psycopg.errors.CheckViolation), conn.transaction():
             conn.execute("INSERT INTO core.assessments VALUES ('s1', 'sec1', 'q1', 3, 'quiz', 12, 10)")

@@ -29,7 +29,7 @@ We execute **one phase at a time**. Each phase ends with a working, demoable res
 
 ## Tech stack
 
-- **Language:** Python 3.11
+- **Language:** Python 3.12 or newer
 - **Data:** PostgreSQL 16 (native Windows install), SQL, Pandas, SQLAlchemy
 - **ML:** scikit-learn, XGBoost, SHAP, Fairlearn
 - **API:** FastAPI + Pydantic + Uvicorn
@@ -430,16 +430,16 @@ Brief requirement: *"Predict risk using at least four academic indicators and pr
 ## Phase 11 — Hardening & delivery
 
 **Tasks**
-- [ ] Test coverage on ETL, features (leakage), API auth, fairness pipeline
+- [x] Test coverage on ETL, features (leakage), API auth and fairness: [fresh-run evidence](docs/test_evidence.md).
 - [ ] One-command demo: `make demo` → db reset, generate, load, features, train, predict, start API + dashboard
-- [ ] README: setup, architecture diagram, how to run each phase
-- [ ] Demo script (5–10 min): hard week → priority list → brief's example student → reasons → suggested action → feedback → bias page
-- [ ] Final report: problem, data, method, results (prediction, explanation accuracy, fairness), limitations, ethics, future work
-- [ ] Presentation slides
+- [x] README: local setup, architecture flow and commands for the demo.
+- [x] [Live demo runbook](docs/final_demo.md) and repeatable HTTP smoke checks.
+- [x] [Final report](docs/final_report.md): problem, data, method, results, limitations and responsible use.
+- [x] Presentation slides prepared for the project review.
 
 **Exit criteria**
-- Fresh clone → `make demo` works end to end
-- Report and slides complete
+- Fresh clone: the documented setup and demo pass end to end. The one-command wrapper remains open.
+- Report and slides complete; presenter rehearsal remains a team task.
 
 ---
 

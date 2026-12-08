@@ -17,7 +17,9 @@ class ApiError(Exception):
 
 
 def _default_client() -> httpx.Client:
-    return httpx.Client(base_url=API_URL, timeout=15)
+    # Loopback traffic must reach the local API directly, even with a corporate proxy configured.
+    loopback = httpx.URL(API_URL).host in {"localhost", "localhost.", "127.0.0.1", "::1"}
+    return httpx.Client(base_url=API_URL, timeout=15, trust_env=not loopback)
 
 
 # Tests swap this for FastAPI's TestClient (an httpx.Client), so pages run against a seeded test DB.
